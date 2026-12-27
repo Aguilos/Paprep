@@ -5,7 +5,12 @@ from flask import Blueprint, render_template, request, jsonify, redirect, url_fo
 from flask_login import login_required, current_user
 
 from app import db
-from models import FeverReading, HealthChecklist, RespiratoryEpisode, DiarrheaEpisode
+from models import FEVER_WARNING_FIELDS, FeverReading, HealthChecklist, RespiratoryEpisode, DiarrheaEpisode
+from services.recommendation_engine import (
+    SAFETY_GATE_WINDOW_HOURS,
+    active_temperature_alerts,
+    recommend_for_child,
+)
 
 symptoms_bp = Blueprint('symptoms', __name__)
 
@@ -32,7 +37,8 @@ def _to_celsius(value, unit):
     return value if unit == 'C' else (value - 32) * 5 / 9
 
 
-def _reading_guidance(child, readings):
+def _reading_guidance(child, readings, now=None):
+    now = now or datetime.utcnow()
     latest = readings[0] if readings else None
     if not latest:
         return {
@@ -42,17 +48,65 @@ def _reading_guidance(child, readings):
             'actions': [],
         }
 
-    recent_cutoff = datetime.utcnow() - timedelta(hours=24)
-    recent_fever_count = sum(r.value_celsius >= 38 for r in readings if r.recorded_at >= recent_cutoff)
-    temp = latest.value_celsius
+    safety_cutoff = now - timedelta(hours=SAFETY_GATE_WINDOW_HOURS)
+    active_warning_readings = [
+        reading for reading in readings
+        if reading.recorded_at >= safety_cutoff
+        and any(getattr(reading, field, False) for field, _ in FEVER_WARNING_FIELDS)
+    ]
+    red_flag_labels = list(dict.fromkeys(
+        label
+        for reading in active_warning_readings
+        for field, label in FEVER_WARNING_FIELDS
+        if getattr(reading, field, False)
+    ))
+    temperature_readings = [reading for reading in readings if reading.value_celsius is not None]
+    latest_temperature = temperature_readings[0] if temperature_readings else None
+    active_temp_alerts = active_temperature_alerts(child.age_months, temperature_readings, now)
+    recent_cutoff = now - timedelta(hours=24)
+    recent_fever_count = sum(
+        r.value_celsius >= 38
+        for r in temperature_readings
+        if r.recorded_at >= recent_cutoff
+    )
+    if red_flag_labels:
+        joined_flags = ', '.join(red_flag_labels)
+        return {
+            'severity': 'emergency',
+            'title': 'Emergency warning signs reported',
+            'message': f'Do not wait. Warning signs reported ({joined_flags}) require immediate emergency medical assessment.',
+            'actions': [
+                'Call emergency services (911 / 112) or go to the nearest Emergency Room immediately',
+                'Do not wait to finish logging before seeking urgent care',
+                'If a seizure is occurring, place your child gently on their side, clear nearby hard objects, and do not put anything in their mouth',
+                'Keep your child supervised and share these logged signs with the clinician',
+            ],
+        }
 
-    if (child.age_months < 3 and temp >= 38) or temp >= 40:
+    if active_temp_alerts:
         return {
             'severity': 'emergency',
             'title': 'Emergency temperature reading',
-            'message': 'Do not wait. An infant under 3 months with a temperature of 38°C or higher, or any child at 40°C or higher, needs immediate medical assessment.',
-            'actions': ['Call emergency services (911 / 112)', 'Go to the nearest Emergency Room', 'Keep your child supervised and note when the temperature was taken', 'If a seizure, difficulty breathing, or unresponsiveness occurs, call emergency services immediately'],
+            'message': (
+                'Do not wait. A recent emergency temperature reading '
+                f"({active_temp_alerts[0]}) needs immediate medical assessment."
+            ),
+            'actions': [
+                'Call emergency services (911 / 112)',
+                'Go to the nearest Emergency Room',
+                'Keep your child supervised and note when the temperature was taken',
+            ],
         }
+
+    if latest_temperature is None or latest_temperature.recorded_at < safety_cutoff:
+        return {
+            'severity': 'general',
+            'title': 'No recent temperature reading',
+            'message': 'There is no temperature reading in the last 72 hours. Older or blank readings are not a normal-temperature assessment.',
+            'actions': ['Record a temperature when available', 'Contact a clinician if your child seems unwell'],
+        }
+
+    temp = latest_temperature.value_celsius
     if temp >= 39 or recent_fever_count >= 3:
         return {
             'severity': 'high',
@@ -116,16 +170,26 @@ def fever_tracker():
 
         if form_type == 'fever':
             try:
-                value = float(request.form.get('value', ''))
-                unit = request.form.get('unit', 'C').upper()
-                if unit not in ('C', 'F'):
-                    raise ValueError
-                celsius = _to_celsius(value, unit)
-                if not 30 <= celsius <= 45:
+                warning_signs = {
+                    field: field in request.form
+                    for field, _ in FEVER_WARNING_FIELDS
+                }
+                raw_value = request.form.get('value', '').strip()
+                if raw_value:
+                    value = float(raw_value)
+                    unit = request.form.get('unit', 'C').upper()
+                    if unit not in ('C', 'F'):
+                        raise ValueError
+                    celsius = _to_celsius(value, unit)
+                    if not 30 <= celsius <= 45:
+                        raise ValueError
+                elif any(warning_signs.values()):
+                    value = unit = celsius = None
+                else:
                     raise ValueError
                 recorded_at = datetime.fromisoformat(request.form.get('recorded_at', '').strip()) if request.form.get('recorded_at') else datetime.utcnow()
             except (TypeError, ValueError):
-                flash('Enter a valid temperature between 30°C and 45°C.', 'error')
+                flash('Enter a valid temperature, or select at least one emergency warning sign.', 'error')
                 return redirect(url_for('symptoms.fever_tracker', tab='fever'))
             reading = FeverReading(
                 child_id=child.id,
@@ -133,11 +197,15 @@ def fever_tracker():
                 unit=unit,
                 value_celsius=celsius,
                 method=request.form.get('method', '').strip() or None,
+                **warning_signs,
                 recorded_at=recorded_at,
             )
             db.session.add(reading)
             db.session.commit()
-            flash('Temperature reading saved.', 'success')
+            flash(
+                'Warning signs saved without a temperature.' if value is None else 'Temperature reading saved.',
+                'success',
+            )
             return redirect(url_for('symptoms.fever_tracker', tab='fever'))
 
         elif form_type == 'cough':
@@ -195,6 +263,21 @@ def fever_tracker():
             return redirect(url_for('symptoms.fever_tracker', tab='diarrhea'))
 
     readings = FeverReading.query.filter_by(child_id=child.id).order_by(FeverReading.recorded_at.desc(), FeverReading.id.desc()).limit(30).all()
+    guidance_now = datetime.utcnow()
+    safety_cutoff = guidance_now - timedelta(hours=SAFETY_GATE_WINDOW_HOURS)
+    recent_guidance_readings = FeverReading.query.filter(
+        FeverReading.child_id == child.id,
+        FeverReading.recorded_at >= safety_cutoff,
+    ).order_by(FeverReading.recorded_at.desc(), FeverReading.id.desc()).all()
+    guidance_readings = {
+        reading.id: reading
+        for reading in readings + recent_guidance_readings
+    }.values()
+    guidance_readings = sorted(
+        guidance_readings,
+        key=lambda reading: (reading.recorded_at, reading.id),
+        reverse=True,
+    )
     resp_episodes = RespiratoryEpisode.query.filter_by(child_id=child.id).order_by(RespiratoryEpisode.recorded_at.desc(), RespiratoryEpisode.id.desc()).limit(30).all()
     diarr_episodes = DiarrheaEpisode.query.filter_by(child_id=child.id).order_by(DiarrheaEpisode.recorded_at.desc(), DiarrheaEpisode.id.desc()).limit(30).all()
 
@@ -215,6 +298,14 @@ def fever_tracker():
         'message': 'Log an episode to receive hydration and monitoring guidance.', 'actions': []
     }
 
+    scored_recs = recommend_for_child(
+        child,
+        user=current_user,
+        topic=tab,
+        session_topic=session.get('last_module_topic'),
+        limit=3,
+    )
+
     return render_template(
         'symptoms/fever_tracker.html',
         active_child=child,
@@ -222,10 +313,11 @@ def fever_tracker():
         readings=readings,
         resp_episodes=resp_episodes,
         diarr_episodes=diarr_episodes,
-        guidance=_reading_guidance(child, readings),
+        guidance=_reading_guidance(child, guidance_readings, now=guidance_now),
         resp_guidance=resp_guidance,
         colds_guidance=colds_guidance,
         diarr_guidance=diarr_guidance,
+        scored_recs=scored_recs,
         disclaimer=FEVER_DISCLAIMER,
         guidance_source=GUIDANCE_ATTRIBUTION,
         page_title='Common Ailments Tracker',
@@ -240,17 +332,47 @@ def fever_readings_api():
         return jsonify({'error': 'No active child.'}), 400
     if request.method == 'GET':
         readings = FeverReading.query.filter_by(child_id=child.id).order_by(FeverReading.recorded_at.desc()).limit(30).all()
-        return jsonify({'readings': [{'id': r.id, 'value': r.value, 'unit': r.unit, 'method': r.method, 'recorded_at': r.recorded_at.isoformat()} for r in readings]})
+        return jsonify({'readings': [{
+            'id': r.id, 'value': r.value, 'unit': r.unit, 'method': r.method,
+            'non_blanching_rash': bool(r.non_blanching_rash),
+            'bulging_soft_spot': bool(r.bulging_soft_spot),
+            'neck_stiffness': bool(r.neck_stiffness),
+            'seizure': bool(r.seizure),
+            'recorded_at': r.recorded_at.isoformat(),
+        } for r in readings]})
     data = request.get_json(silent=True) or {}
+    warning_signs = {}
     try:
-        value = float(data['value'])
-        unit = data.get('unit', 'C').upper()
-        celsius = _to_celsius(value, unit)
-        if unit not in ('C', 'F') or not 30 <= celsius <= 45:
+        for field, _ in FEVER_WARNING_FIELDS:
+            flag_value = data.get(field, False)
+            if not isinstance(flag_value, bool):
+                raise ValueError
+            warning_signs[field] = flag_value
+        raw_value = data.get('value')
+        has_temperature = raw_value not in (None, '')
+        if has_temperature:
+            value = float(raw_value)
+            raw_unit = data.get('unit', 'C')
+            if not isinstance(raw_unit, str):
+                raise ValueError
+            unit = raw_unit.upper()
+            celsius = _to_celsius(value, unit)
+            if unit not in ('C', 'F') or not 30 <= celsius <= 45:
+                raise ValueError
+        elif any(warning_signs.values()):
+            value = unit = celsius = None
+        else:
             raise ValueError
     except (KeyError, TypeError, ValueError):
-        return jsonify({'error': 'Invalid temperature.'}), 400
-    reading = FeverReading(child_id=child.id, value=value, unit=unit, value_celsius=celsius, method=data.get('method'))
+        return jsonify({'error': 'Enter a valid temperature or at least one emergency warning sign.'}), 400
+    reading = FeverReading(
+        child_id=child.id,
+        value=value,
+        unit=unit,
+        value_celsius=celsius,
+        method=data.get('method'),
+        **warning_signs,
+    )
     db.session.add(reading)
     db.session.commit()
     return jsonify({'ok': True, 'id': reading.id}), 201

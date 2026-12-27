@@ -12,7 +12,7 @@ from models import (
 )
 from app import db
 from utils import today_pht
-from services.news_service import determine_recommendation_context, fetch_news_articles
+from services.recommendation_engine import recommend_for_child
 
 main_bp = Blueprint('main', __name__)
 
@@ -301,10 +301,11 @@ def dashboard():
         for like in NewsletterLike.query.filter_by(user_id=current_user.id).all()
     }
 
-    # ── Context-Aware Adaptive Recommendations & News ────────
+    # ── Safety-Gated Multi-Factor Adaptive Recommendations ──────
     session_topic = session.get('last_module_topic')
-    rec_context = determine_recommendation_context(active_child, current_user, session_topic)
-    recommended_articles = fetch_news_articles(rec_context['topic'], limit=6)
+    rec_result = recommend_for_child(active_child, user=current_user, topic='auto', session_topic=session_topic, limit=6)
+    rec_context = rec_result['context']
+    recommended_articles = rec_result['articles']
 
     return render_template('dashboard/dashboard.html',
                            active_child=active_child,
@@ -314,6 +315,7 @@ def dashboard():
                            newsletters=newsletters,
                            liked_newsletter_ids=liked_newsletter_ids,
                            rec_context=rec_context,
+                           rec_result=rec_result,
                            recommended_articles=recommended_articles,
                            page_title='Dashboard')
 
@@ -331,24 +333,30 @@ def get_recommendations_api():
 
     topic = request.args.get('topic', '').strip().lower()
     session_topic = session.get('last_module_topic')
-    rec_context = determine_recommendation_context(active_child, current_user, session_topic)
-
-    if not topic or topic == 'auto' or topic == 'all':
-        target_topic = rec_context['topic'] if (topic == 'auto' or not topic) else 'all'
-    elif topic == 'ailment':
-        target_topic = rec_context.get('ailment_type') or 'fever'
-    else:
-        target_topic = topic
-
     auto_refresh = request.args.get('auto', '').lower() in ('1', 'true', 'yes')
     exclude_param = request.args.get('exclude', '').strip()
-    articles = fetch_news_articles(target_topic, limit=6, auto_refresh=auto_refresh, exclude_titles=exclude_param)
+
+    rec_result = recommend_for_child(
+        active_child,
+        user=current_user,
+        topic=topic or 'auto',
+        session_topic=session_topic,
+        limit=6,
+        auto_refresh=auto_refresh,
+        exclude_titles=exclude_param,
+    )
+    rec_context = rec_result['context']
+
     return jsonify({
         'ok': True,
         'context': rec_context,
         'active_topic': topic or 'auto',
-        'effective_topic': target_topic,
-        'articles': articles,
+        'effective_topic': rec_context['topic'],
+        'safety_alert': rec_result['safety_alert'],
+        'top_conditions': rec_result['top_conditions'],
+        'methodology': rec_result['methodology'],
+        'features_summary': rec_result['features_summary'],
+        'articles': rec_result['articles'],
     })
 
 

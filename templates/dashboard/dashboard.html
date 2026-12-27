@@ -100,9 +100,9 @@
     <div class="recommendations-header">
       <div>
         <h5 class="section-label mb-1">
-          <i class="bi bi-compass me-2 text-primary"></i>Recommended for You
+          <i class="bi bi-compass me-2 text-primary"></i>{{ rec_context.section_title if rec_context and rec_context.section_title else 'Recommended for You' }}
         </h5>
-        <p class="text-muted small mb-0" id="recReasonText">{{ rec_context.reason if rec_context else 'Personalized pediatric guidance & parenting news.' }}</p>
+        <p class="text-muted small mb-0" id="recReasonText">{{ rec_context.reason if rec_context else 'Personalized Philippine pediatric guidance & parenting news.' }}</p>
       </div>
       <div class="d-flex align-items-center gap-2 flex-wrap">
         {% if rec_context %}
@@ -111,10 +111,49 @@
           <span id="recContextText">{{ rec_context.badge_text }}</span>
         </span>
         {% endif %}
-
-
       </div>
     </div>
+
+    <!-- Fixed Emergency Safety Override Banner (always on top of scoring) -->
+    {% set safety_alert = rec_result.safety_alert if rec_result else None %}
+    <div class="rec-safety-banner" id="recSafetyBanner" {% if not safety_alert %}hidden{% endif %}>
+      <div class="rec-safety-banner-title">
+        <i class="bi bi-exclamation-octagon-fill"></i>
+        <span id="recSafetyTitle">{{ safety_alert.title if safety_alert else '' }}</span>
+      </div>
+      <div class="small" id="recSafetySummary">{{ safety_alert.summary if safety_alert else '' }}</div>
+      <ul class="rec-safety-banner-actions" id="recSafetyActions">
+        {% if safety_alert %}
+          {% for act in safety_alert.actions %}
+          <li>{{ act }}</li>
+          {% endfor %}
+        {% endif %}
+      </ul>
+    </div>
+
+    <!-- Scoring Methodology & Top Condition Matches -->
+    {% if rec_result %}
+    <div class="rec-methodology-bar" id="recMethodologyBar">
+      <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <span class="small fw-semibold text-dark">
+          <i class="bi bi-sliders2 me-1 text-primary"></i>
+          Model: <span id="recMethodName">{{ rec_result.methodology.name }}</span>
+        </span>
+        <span class="text-muted" style="font-size: 0.74rem;">
+          Scored by age, symptoms, severity, duration, assessment &amp; 14-day logs (safety rules pinned on top)
+        </span>
+      </div>
+      <div class="rec-condition-chips" id="recConditionChips">
+        {% for cond in rec_result.top_conditions %}
+        <span class="rec-condition-chip {% if cond.severity == 'emergency' %}is-emergency{% endif %}">
+          <span class="rec-condition-score">{{ cond.score }}</span>
+          <strong>{{ cond.label }}:</strong>
+          <span class="text-muted">{{ cond.reason }}</span>
+        </span>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
 
     {# Determine the single active pill server-side to avoid multi-active bugs #}
     {% if rec_context and rec_context.has_active_ailment %}
@@ -130,7 +169,7 @@
         <i class="bi bi-grid-fill"></i> All Topics
       </button>
       {% if rec_context and rec_context.has_active_ailment %}
-      <button type="button" class="rec-topic-pill{% if initial_topic == 'ailment' %} active{% endif %}" data-topic="ailment">
+      <button type="button" class="rec-topic-pill is-ailment-pill{% if initial_topic == 'ailment' %} active{% endif %}" data-topic="ailment">
         <i class="bi bi-heart-pulse-fill"></i> Active Symptom Care
       </button>
       {% endif %}
@@ -148,17 +187,22 @@
     <!-- Loading spinner placeholder -->
     <div class="rec-loading-overlay" id="recLoadingSpinner">
       <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
-      <span class="small">Fetching latest pediatric updates...</span>
+      <span class="small">Scoring &amp; fetching latest Philippine pediatric updates...</span>
     </div>
 
     <!-- Articles Grid -->
     <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3" id="recArticlesGrid">
       {% for article in recommended_articles %}
       <div class="col">
-        <article class="rec-card">
+        <article class="rec-card {% if article.is_safety_pinned %}is-safety-pinned{% endif %}">
           <div class="rec-card-media">
             <img src="{{ article.urlToImage }}" alt="{{ article.title }}" loading="lazy" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=800&q=80';">
             <span class="rec-card-badge">{{ article.category }}</span>
+            {% if article.score is defined %}
+            <span class="rec-card-score {% if article.is_safety_pinned %}is-safety-pin{% endif %}">
+              {% if article.is_safety_pinned %}<i class="bi bi-exclamation-triangle-fill me-1"></i>Safety Rule{% else %}Score {{ article.score|round(0)|int }}{% endif %}
+            </span>
+            {% endif %}
           </div>
           <div class="rec-card-body">
             <div class="rec-card-meta">
@@ -167,6 +211,9 @@
             </div>
             <h6 class="rec-card-title" title="{{ article.title }}">{{ article.title }}</h6>
             <p class="rec-card-desc">{{ article.description }}</p>
+            {% if article.reason %}
+            <div class="rec-card-reason"><strong>Why:</strong> {{ article.reason }}</div>
+            {% endif %}
             <div class="rec-card-footer">
               <a href="{{ article.url }}" target="_blank" rel="noopener noreferrer" class="rec-card-link">
                 Read Article <i class="bi bi-box-arrow-up-right"></i>
@@ -465,21 +512,31 @@
 
     /* ── Helper: build a single card HTML string ── */
     function buildCard(article) {
+      const scoreVal = typeof article.score === 'number' ? Math.round(article.score) : null;
+      const isPinned = Boolean(article.is_safety_pinned);
+      const scoreBadge = scoreVal !== null
+        ? `<span class="rec-card-score ${isPinned ? 'is-safety-pin' : ''}">${isPinned ? '<i class="bi bi-exclamation-triangle-fill me-1"></i>Safety Rule' : 'Score ' + scoreVal}</span>`
+        : '';
+      const reasonHtml = article.reason
+        ? `<div class="rec-card-reason"><strong>Why:</strong> ${escapeHtml(article.reason)}</div>`
+        : '';
       return `
         <div class="col rec-card-animated">
-          <article class="rec-card">
+          <article class="rec-card ${isPinned ? 'is-safety-pinned' : ''}">
             <div class="rec-card-media">
               <img src="${escapeHtml(article.urlToImage)}" alt="${escapeHtml(article.title)}" loading="lazy"
                    onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=800&q=80';">
               <span class="rec-card-badge">${escapeHtml(article.category || 'health')}</span>
+              ${scoreBadge}
             </div>
             <div class="rec-card-body">
               <div class="rec-card-meta">
-                <span class="rec-card-meta-source"><i class="bi bi-newspaper me-1"></i>${escapeHtml(article.source || 'Pediatric News')}</span>
+                <span class="rec-card-meta-source"><i class="bi bi-newspaper me-1"></i>${escapeHtml(article.source || 'Philippine Pediatric News')}</span>
                 <span>${escapeHtml(article.publishedAt || 'Recent')}</span>
               </div>
               <h6 class="rec-card-title" title="${escapeHtml(article.title)}">${escapeHtml(article.title)}</h6>
               <p class="rec-card-desc">${escapeHtml(article.description || '')}</p>
+              ${reasonHtml}
               <div class="rec-card-footer">
                 <a href="${escapeHtml(article.url || '#')}" target="_blank" rel="noopener noreferrer" class="rec-card-link">
                   Read Article <i class="bi bi-box-arrow-up-right"></i>
@@ -489,6 +546,35 @@
             </div>
           </article>
         </div>`;
+    }
+
+    function updateScoringMetadata(data) {
+      const safetyBanner = document.getElementById('recSafetyBanner');
+      const safetyTitle = document.getElementById('recSafetyTitle');
+      const safetySummary = document.getElementById('recSafetySummary');
+      const safetyActions = document.getElementById('recSafetyActions');
+      if (safetyBanner) {
+        if (data.safety_alert && data.safety_alert.is_emergency) {
+          safetyBanner.hidden = false;
+          if (safetyTitle) safetyTitle.textContent = data.safety_alert.title || '';
+          if (safetySummary) safetySummary.textContent = data.safety_alert.summary || '';
+          if (safetyActions) {
+            safetyActions.innerHTML = (data.safety_alert.actions || []).map(a => `<li>${escapeHtml(a)}</li>`).join('');
+          }
+        } else {
+          safetyBanner.hidden = true;
+        }
+      }
+
+      const chipsEl = document.getElementById('recConditionChips');
+      if (chipsEl && Array.isArray(data.top_conditions)) {
+        chipsEl.innerHTML = data.top_conditions.map(c => `
+          <span class="rec-condition-chip ${c.severity === 'emergency' ? 'is-emergency' : ''}">
+            <span class="rec-condition-score">${escapeHtml(c.score)}</span>
+            <strong>${escapeHtml(c.label)}:</strong>
+            <span class="text-muted">${escapeHtml(c.reason)}</span>
+          </span>`).join('');
+      }
     }
 
     /* ── Replace grid entirely with smooth entrance ── */
@@ -520,6 +606,7 @@
         })
         .then(function (data) {
           if (data.ok && Array.isArray(data.articles)) {
+            updateScoringMetadata(data);
             callback(data.articles);
           } else {
             callback([]);

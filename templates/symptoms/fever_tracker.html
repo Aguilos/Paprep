@@ -70,9 +70,9 @@
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <input type="hidden" name="_form_type" value="fever">
               <div class="mb-3">
-                <label class="form-label fw-semibold">Temperature</label>
+                <label class="form-label fw-semibold">Temperature <small class="text-muted">(optional only when a warning sign is selected)</small></label>
                 <div class="input-group">
-                  <input type="number" name="value" class="form-control" min="30" max="113" step="0.1" required
+                  <input type="number" name="value" class="form-control" min="30" max="113" step="0.1"
                     placeholder="e.g. 38.2">
                   <select name="unit" class="form-select" style="max-width:90px">
                     <option value="C">°C</option>
@@ -93,6 +93,30 @@
               <div class="mb-3">
                 <label class="form-label fw-semibold">Date and time</label>
                 <input type="datetime-local" name="recorded_at" class="form-control">
+              </div>
+              <div class="mb-3 p-2 rounded border border-danger-subtle bg-danger-subtle bg-opacity-25">
+                <div class="form-label fw-semibold text-danger mb-1">
+                  <i class="bi bi-exclamation-triangle-fill me-1"></i>Emergency Warning Signs (if present)
+                </div>
+                <p class="small text-danger mb-2">
+                  If any sign below is present, seek emergency care now (call 911 / 112 or go to the nearest ER) and do not wait to finish logging.
+                </p>
+                <div class="form-check mb-1">
+                  <input class="form-check-input" type="checkbox" name="non_blanching_rash" id="non_blanching_rash_fever">
+                  <label class="form-check-label small" for="non_blanching_rash_fever">Non-blanching rash (does not fade when pressed with a clear glass)</label>
+                </div>
+                <div class="form-check mb-1">
+                  <input class="form-check-input" type="checkbox" name="bulging_soft_spot" id="bulging_soft_spot_fever">
+                  <label class="form-check-label small" for="bulging_soft_spot_fever">Bulging soft spot on baby's head (fontanelle)</label>
+                </div>
+                <div class="form-check mb-1">
+                  <input class="form-check-input" type="checkbox" name="neck_stiffness" id="neck_stiffness_fever">
+                  <label class="form-check-label small" for="neck_stiffness_fever">Neck stiffness</label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" name="seizure" id="seizure_fever">
+                  <label class="form-check-label small" for="seizure_fever">Any seizure / convulsion</label>
+                </div>
               </div>
               <button class="btn btn-primary w-100" type="submit">
                 <i class="bi bi-plus-circle me-2"></i>Save Reading
@@ -162,6 +186,30 @@
               <div class="mb-3">
                 <label class="form-label fw-semibold">Date and time</label>
                 <input type="datetime-local" name="recorded_at" class="form-control">
+              </div>
+              <div class="mb-3 p-2 rounded border border-danger-subtle bg-danger-subtle bg-opacity-25">
+                <div class="form-label fw-semibold text-danger mb-1">
+                  <i class="bi bi-exclamation-triangle-fill me-1"></i>Emergency Warning Signs (if present)
+                </div>
+                <p class="small text-danger mb-2">
+                  If any sign below is present, seek emergency care now (call 911 / 112 or go to the nearest ER) and do not wait to finish logging.
+                </p>
+                <div class="form-check mb-1">
+                  <input class="form-check-input" type="checkbox" name="non_blanching_rash" id="non_blanching_rash_fever">
+                  <label class="form-check-label small" for="non_blanching_rash_fever">Non-blanching rash (does not fade when pressed with a clear glass)</label>
+                </div>
+                <div class="form-check mb-1">
+                  <input class="form-check-input" type="checkbox" name="bulging_soft_spot" id="bulging_soft_spot_fever">
+                  <label class="form-check-label small" for="bulging_soft_spot_fever">Bulging soft spot on baby's head (fontanelle)</label>
+                </div>
+                <div class="form-check mb-1">
+                  <input class="form-check-input" type="checkbox" name="neck_stiffness" id="neck_stiffness_fever">
+                  <label class="form-check-label small" for="neck_stiffness_fever">Neck stiffness</label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" name="seizure" id="seizure_fever">
+                  <label class="form-check-label small" for="seizure_fever">Any seizure / convulsion</label>
+                </div>
               </div>
               <button class="btn btn-primary w-100" type="submit">
                 <i class="bi bi-plus-circle me-2"></i>Save Cough Episode
@@ -234,6 +282,30 @@
               <div class="mb-3">
                 <label class="form-label fw-semibold">Date and time</label>
                 <input type="datetime-local" name="recorded_at" class="form-control">
+              </div>
+              <div class="mb-3 p-2 rounded border border-danger-subtle bg-danger-subtle bg-opacity-25">
+                <div class="form-label fw-semibold text-danger mb-1">
+                  <i class="bi bi-exclamation-triangle-fill me-1"></i>Emergency Warning Signs (if present)
+                </div>
+                <p class="small text-danger mb-2">
+                  If any sign below is present, seek emergency care now (call 911 / 112 or go to the nearest ER) and do not wait to finish logging.
+                </p>
+                <div class="form-check mb-1">
+                  <input class="form-check-input" type="checkbox" name="non_blanching_rash" id="non_blanching_rash_fever">
+                  <label class="form-check-label small" for="non_blanching_rash_fever">Non-blanching rash (does not fade when pressed with a clear glass)</label>
+                </div>
+                <div class="form-check mb-1">
+                  <input class="form-check-input" type="checkbox" name="bulging_soft_spot" id="bulging_soft_spot_fever">
+                  <label class="form-check-label small" for="bulging_soft_spot_fever">Bulging soft spot on baby's head (fontanelle)</label>
+                </div>
+                <div class="form-check mb-1">
+                  <input class="form-check-input" type="checkbox" name="neck_stiffness" id="neck_stiffness_fever">
+                  <label class="form-check-label small" for="neck_stiffness_fever">Neck stiffness</label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" name="seizure" id="seizure_fever">
+                  <label class="form-check-label small" for="seizure_fever">Any seizure / convulsion</label>
+                </div>
               </div>
               <button class="btn btn-primary w-100" type="submit">
                 <i class="bi bi-plus-circle me-2"></i>Save Cold Episode
@@ -308,6 +380,30 @@
                 <label class="form-label fw-semibold">Date and time</label>
                 <input type="datetime-local" name="recorded_at" class="form-control">
               </div>
+              <div class="mb-3 p-2 rounded border border-danger-subtle bg-danger-subtle bg-opacity-25">
+                <div class="form-label fw-semibold text-danger mb-1">
+                  <i class="bi bi-exclamation-triangle-fill me-1"></i>Emergency Warning Signs (if present)
+                </div>
+                <p class="small text-danger mb-2">
+                  If any sign below is present, seek emergency care now (call 911 / 112 or go to the nearest ER) and do not wait to finish logging.
+                </p>
+                <div class="form-check mb-1">
+                  <input class="form-check-input" type="checkbox" name="non_blanching_rash" id="non_blanching_rash_fever">
+                  <label class="form-check-label small" for="non_blanching_rash_fever">Non-blanching rash (does not fade when pressed with a clear glass)</label>
+                </div>
+                <div class="form-check mb-1">
+                  <input class="form-check-input" type="checkbox" name="bulging_soft_spot" id="bulging_soft_spot_fever">
+                  <label class="form-check-label small" for="bulging_soft_spot_fever">Bulging soft spot on baby's head (fontanelle)</label>
+                </div>
+                <div class="form-check mb-1">
+                  <input class="form-check-input" type="checkbox" name="neck_stiffness" id="neck_stiffness_fever">
+                  <label class="form-check-label small" for="neck_stiffness_fever">Neck stiffness</label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" name="seizure" id="seizure_fever">
+                  <label class="form-check-label small" for="seizure_fever">Any seizure / convulsion</label>
+                </div>
+              </div>
               <button class="btn btn-primary w-100" type="submit">
                 <i class="bi bi-plus-circle me-2"></i>Save Episode
               </button>
@@ -334,6 +430,74 @@
     </div>
 
   </div>{# end tab-content #}
+
+  {% if scored_recs %}
+  <!-- ============================================================
+       SCORED CARE RECOMMENDATIONS (RESPONDS TO SYMPTOMS, DURATION & ASSESSMENT)
+       ============================================================ -->
+  <section class="mt-4 mb-3" id="trackerRecommendations" aria-label="Personalized scored care recommendations">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+      <div>
+        <h5 class="mb-0"><i class="bi bi-stars text-primary me-2"></i>Personalized Care Recommendations for {{ active_child.name }}</h5>
+        <small class="text-muted">Model: {{ scored_recs.methodology.name }} — uses age, symptoms, severity, duration, assessment &amp; past logs.</small>
+      </div>
+    </div>
+
+    {% if scored_recs.safety_alert %}
+    <div class="rec-safety-banner">
+      <div class="rec-safety-banner-title">
+        <i class="bi bi-exclamation-octagon-fill"></i>
+        <span>{{ scored_recs.safety_alert.title }}</span>
+      </div>
+      <div class="small">{{ scored_recs.safety_alert.summary }}</div>
+      <ul class="rec-safety-banner-actions">
+        {% for act in scored_recs.safety_alert.actions %}<li>{{ act }}</li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    <div class="rec-condition-chips mb-3">
+      {% for cond in scored_recs.top_conditions %}
+      <span class="rec-condition-chip {% if cond.severity == 'emergency' %}is-emergency{% endif %}">
+        <span class="rec-condition-score">{{ cond.score }}</span>
+        <strong>{{ cond.label }}:</strong>
+        <span class="text-muted">{{ cond.reason }}</span>
+      </span>
+      {% endfor %}
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-3 g-3">
+      {% for article in scored_recs.articles %}
+      <div class="col">
+        <article class="rec-card {% if article.is_safety_pinned %}is-safety-pinned{% endif %}">
+          <div class="rec-card-media">
+            <img src="{{ article.urlToImage }}" alt="{{ article.title }}" loading="lazy" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=800&q=80';">
+            <span class="rec-card-badge">{{ article.category }}</span>
+            <span class="rec-card-score {% if article.is_safety_pinned %}is-safety-pin{% endif %}">
+              {% if article.is_safety_pinned %}<i class="bi bi-exclamation-triangle-fill me-1"></i>Safety Rule{% else %}Score {{ article.score|round(0)|int }}{% endif %}
+            </span>
+          </div>
+          <div class="rec-card-body">
+            <div class="rec-card-meta">
+              <span class="rec-card-meta-source"><i class="bi bi-newspaper me-1"></i>{{ article.source }}</span>
+              <span>{{ article.publishedAt }}</span>
+            </div>
+            <h6 class="rec-card-title" title="{{ article.title }}">{{ article.title }}</h6>
+            <p class="rec-card-desc">{{ article.description }}</p>
+            <div class="rec-card-reason"><strong>Why:</strong> {{ article.reason }}</div>
+            <div class="rec-card-footer">
+              <a href="{{ article.url }}" target="_blank" rel="noopener noreferrer" class="rec-card-link">
+                Read Article <i class="bi bi-box-arrow-up-right"></i>
+              </a>
+              <span class="text-muted small"><i class="bi bi-shield-check text-success me-1"></i>Verified</span>
+            </div>
+          </div>
+        </article>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
 
   <!-- ============================================================
        SHARED HISTORY POPUP MODAL
@@ -387,6 +551,7 @@
                     <th>Date and time</th>
                     <th>Reading</th>
                     <th>Method</th>
+                    <th>Warning signs</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -395,6 +560,14 @@
                     <td>{{ reading.recorded_at.strftime('%b %d, %Y %I:%M %p') }}</td>
                     <td class="fw-bold">{{ reading.display_value }}</td>
                     <td>{{ reading.method|title if reading.method else 'Not specified' }}</td>
+                    <td class="small">
+                      {% set rflags = [] %}
+                      {% if reading.non_blanching_rash %}{% set _ = rflags.append('Non-blanching rash') %}{% endif %}
+                      {% if reading.bulging_soft_spot %}{% set _ = rflags.append('Bulging soft spot') %}{% endif %}
+                      {% if reading.neck_stiffness %}{% set _ = rflags.append('Neck stiffness') %}{% endif %}
+                      {% if reading.seizure %}{% set _ = rflags.append('Seizure') %}{% endif %}
+                      {% if rflags %}<span class="text-danger fw-semibold">{{ rflags|join(', ') }}</span>{% else %}None reported{% endif %}
+                    </td>
                   </tr>
                   {% endfor %}
                 </tbody>

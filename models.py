@@ -389,16 +389,28 @@ class HealthChecklist(db.Model):
         return f'<HealthChecklist child={self.child_id} date={self.date}>'
 
 
+FEVER_WARNING_FIELDS = (
+    ('non_blanching_rash', 'non-blanching rash'),
+    ('bulging_soft_spot', 'bulging soft spot'),
+    ('neck_stiffness', 'neck stiffness'),
+    ('seizure', 'seizure'),
+)
+
+
 class FeverReading(db.Model):
     """A manually logged temperature reading for one child."""
     __tablename__ = 'fever_readings'
 
     id = db.Column(db.Integer, primary_key=True)
     child_id = db.Column(db.Integer, db.ForeignKey('child_profiles.id'), nullable=False)
-    value = db.Column(db.Float, nullable=False)
-    unit = db.Column(db.String(2), nullable=False, default='C')
-    value_celsius = db.Column(db.Float, nullable=False)
+    value = db.Column(db.Float, nullable=True)
+    unit = db.Column(db.String(2), nullable=True)
+    value_celsius = db.Column(db.Float, nullable=True)
     method = db.Column(db.String(20), nullable=True)
+    non_blanching_rash = db.Column(db.Boolean, default=False, server_default=db.text('false'), nullable=False)
+    bulging_soft_spot = db.Column(db.Boolean, default=False, server_default=db.text('false'), nullable=False)
+    neck_stiffness = db.Column(db.Boolean, default=False, server_default=db.text('false'), nullable=False)
+    seizure = db.Column(db.Boolean, default=False, server_default=db.text('false'), nullable=False)
     recorded_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
 
@@ -406,6 +418,8 @@ class FeverReading(db.Model):
 
     @property
     def display_value(self):
+        if self.value is None or self.unit is None:
+            return 'No temperature recorded'
         return f'{self.value:.1f}°{self.unit}'
 
     def __repr__(self):

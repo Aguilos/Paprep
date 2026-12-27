@@ -1,3 +1,10 @@
+import os
+import re
+import sqlite3
+import uuid
+from datetime import datetime
+import logging
+
 from flask import Flask, flash, redirect, request
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
@@ -9,6 +16,227 @@ db = SQLAlchemy()
 login_manager = LoginManager()
 csrf = CSRFProtect()
 socketio = SocketIO(cors_allowed_origins='*')
+
+
+_FEVER_TEMPERATURE_COLUMNS = ('value', 'unit', 'value_celsius')
+
+
+def _sqlite_table_sql_bounds(create_sql):
+    quote_char = None
+    depth = 0
+    opening = None
+    closing = None
+    index = 0
+    while index < len(create_sql):
+        char = create_sql[index]
+        if quote_char:
+            if char == quote_char:
+                if index + 1 < len(create_sql) and create_sql[index + 1] == quote_char:
+                    index += 2
+                    continue
+                quote_char = None
+        elif char in ('"', "'", '`'):
+            quote_char = char
+        elif char == '[':
+            quote_char = ']'
+        elif char == '(':
+            if depth == 0 and opening is None:
+                opening = index
+            depth += 1
+        elif char == ')':
+            depth -= 1
+            if depth == 0 and opening is not None:
+                closing = index
+                break
+        index += 1
+    if opening is None or closing is None:
+        raise RuntimeError('Could not parse fever_readings table definition.')
+    return opening, closing
+
+
+def _split_sqlite_table_definitions(definitions_sql):
+    definitions = []
+    start = 0
+    quote_char = None
+    depth = 0
+    index = 0
+    while index < len(definitions_sql):
+        char = definitions_sql[index]
+        if quote_char:
+            if char == quote_char:
+                if index + 1 < len(definitions_sql) and definitions_sql[index + 1] == quote_char:
+                    index += 2
+                    continue
+                quote_char = None
+        elif char in ('"', "'", '`'):
+            quote_char = char
+        elif char == '[':
+            quote_char = ']'
+        elif char == '(':
+            depth += 1
+        elif char == ')':
+            depth -= 1
+        elif char == ',' and depth == 0:
+            definitions.append(definitions_sql[start:index])
+            start = index + 1
+        index += 1
+    definitions.append(definitions_sql[start:])
+    return definitions
+
+
+def _sqlite_definition_column_name(definition):
+    match = re.match(
+        r'^\s*(?:"((?:[^"]|"")*)"|`([^`]*)`|\[([^\]]*)\]|([A-Za-z_][A-Za-z0-9_]*))',
+        definition,
+    )
+    if not match:
+        return None
+    return next(group for group in match.groups() if group is not None).replace('""', '"')
+
+
+def _sqlite_nullable_table_sql(create_sql, temporary_name):
+    opening, closing = _sqlite_table_sql_bounds(create_sql)
+    prefix = create_sql[:opening]
+    definitions = _split_sqlite_table_definitions(create_sql[opening + 1:closing])
+    found_columns = set()
+    rewritten = []
+    for definition in definitions:
+        name = _sqlite_definition_column_name(definition)
+        if name in _FEVER_TEMPERATURE_COLUMNS:
+            found_columns.add(name)
+            definition, changes = re.subn(r'\bNOT\s+NULL\b', '', definition, count=1, flags=re.IGNORECASE)
+            if changes != 1:
+                raise RuntimeError(f'Could not remove NOT NULL from fever_readings.{name}.')
+        rewritten.append(definition)
+    if found_columns != set(_FEVER_TEMPERATURE_COLUMNS):
+        raise RuntimeError('The fever_readings schema is missing a required temperature column.')
+
+    table_match = re.search(
+        r'(?is)(\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?)(?P<table>"fever_readings"|`fever_readings`|\[fever_readings\]|fever_readings)(?P<space>\s*)$',
+        prefix,
+    )
+    if not table_match:
+        raise RuntimeError('Could not identify fever_readings in its SQLite table definition.')
+    prefix = (
+        prefix[:table_match.start('table')]
+        + f'"{temporary_name}"'
+        + table_match.group('space')
+    )
+    suffix = create_sql[closing + 1:]
+    return prefix + '(' + ','.join(rewritten) + ')' + suffix
+
+
+def _migrate_sqlite_nullable_fever_temperatures(engine):
+    with engine.connect() as engine_connection:
+        database_rows = engine_connection.exec_driver_sql('PRAGMA database_list').fetchall()
+        existing_table_info = engine_connection.exec_driver_sql(
+            'PRAGMA table_info("fever_readings")'
+        ).fetchall()
+    if not existing_table_info:
+        return
+    existing_columns = {row[1]: row for row in existing_table_info}
+    missing_columns = set(_FEVER_TEMPERATURE_COLUMNS) - set(existing_columns)
+    if missing_columns:
+        raise RuntimeError(
+            'Cannot migrate fever_readings; missing columns: ' + ', '.join(sorted(missing_columns))
+        )
+    if not any(existing_columns[name][3] for name in _FEVER_TEMPERATURE_COLUMNS):
+        return
+
+    database_path = next((row[2] for row in database_rows if row[1] == 'main'), '')
+    if not database_path:
+        raise RuntimeError('The fever temperature migration requires a file-backed SQLite database.')
+    database_path = os.path.abspath(database_path)
+
+    with sqlite3.connect(database_path, isolation_level=None) as connection:
+        table_info = connection.execute('PRAGMA table_info("fever_readings")').fetchall()
+        columns = {row[1]: row for row in table_info}
+        missing = set(_FEVER_TEMPERATURE_COLUMNS) - set(columns)
+        if missing:
+            raise RuntimeError(
+                'Cannot migrate fever_readings; missing columns: ' + ', '.join(sorted(missing))
+            )
+        if not any(columns[name][3] for name in _FEVER_TEMPERATURE_COLUMNS):
+            return
+
+        create_sql = connection.execute(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='fever_readings'"
+        ).fetchone()
+        if not create_sql or not create_sql[0]:
+            raise RuntimeError('Could not read fever_readings DDL from sqlite_master.')
+        index_and_trigger_sql = [
+            row[0] for row in connection.execute(
+                "SELECT sql FROM sqlite_master "
+                "WHERE tbl_name='fever_readings' AND type IN ('index', 'trigger') "
+                "AND sql IS NOT NULL ORDER BY type, name"
+            ).fetchall()
+        ]
+        existing_count = connection.execute('SELECT COUNT(*) FROM fever_readings').fetchone()[0]
+        backup_path = (
+            database_path + '.before-fever-nullable-' +
+            datetime.utcnow().strftime('%Y%m%dT%H%M%S%fZ') + '.bak'
+        )
+        with sqlite3.connect(backup_path) as backup:
+            connection.backup(backup)
+
+        temporary_name = '__fever_readings_nullable_' + uuid.uuid4().hex
+        temporary_sql = _sqlite_nullable_table_sql(create_sql[0], temporary_name)
+        column_list = ', '.join('"' + row[1].replace('"', '""') + '"' for row in table_info)
+        connection.execute('PRAGMA foreign_keys = OFF')
+        try:
+            connection.execute('BEGIN IMMEDIATE')
+            connection.execute(temporary_sql)
+            connection.execute(
+                f'INSERT INTO "{temporary_name}" ({column_list}) '
+                f'SELECT {column_list} FROM "fever_readings"'
+            )
+            copied_count = connection.execute(
+                f'SELECT COUNT(*) FROM "{temporary_name}"'
+            ).fetchone()[0]
+            if copied_count != existing_count:
+                raise RuntimeError(
+                    f'Fever migration row-count mismatch: {existing_count} before, {copied_count} copied.'
+                )
+            connection.execute('DROP TABLE "fever_readings"')
+            connection.execute(f'ALTER TABLE "{temporary_name}" RENAME TO "fever_readings"')
+            for statement in index_and_trigger_sql:
+                connection.execute(statement)
+            final_count = connection.execute('SELECT COUNT(*) FROM fever_readings').fetchone()[0]
+            if final_count != existing_count:
+                raise RuntimeError(
+                    f'Fever migration row-count mismatch: {existing_count} before, {final_count} after.'
+                )
+            violations = connection.execute('PRAGMA foreign_key_check').fetchall()
+            if violations:
+                raise RuntimeError(f'Fever migration produced foreign-key violations: {violations!r}')
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.execute('PRAGMA foreign_keys = ON')
+
+        nullable_info = {
+            row[1]: row[3]
+            for row in connection.execute('PRAGMA table_info("fever_readings")').fetchall()
+        }
+        if any(nullable_info[name] for name in _FEVER_TEMPERATURE_COLUMNS):
+            raise RuntimeError('Fever migration completed but temperature columns are still NOT NULL.')
+        logging.getLogger(__name__).info(
+            'Made fever temperature fields nullable in SQLite; preserved %s rows. Backup: %s',
+            existing_count,
+            backup_path,
+        )
+
+
+def _migrate_postgresql_nullable_fever_temperatures(engine):
+    from sqlalchemy import text
+
+    with engine.begin() as connection:
+        for column in _FEVER_TEMPERATURE_COLUMNS:
+            connection.execute(
+                text(f'ALTER TABLE fever_readings ALTER COLUMN {column} DROP NOT NULL')
+            )
 
 
 def create_app():
@@ -94,6 +322,8 @@ def create_app():
 
     with app.app_context():
         db.create_all()
+        if db.engine.dialect.name == 'sqlite':
+            _migrate_sqlite_nullable_fever_temperatures(db.engine)
         try:
             from sqlalchemy import text, or_
             migrations = [
@@ -125,6 +355,10 @@ def create_app():
                 "ALTER TABLE respiratory_episodes ADD COLUMN created_at TIMESTAMP",
                 "ALTER TABLE fever_readings ADD COLUMN recorded_at TIMESTAMP",
                 "ALTER TABLE fever_readings ADD COLUMN created_at TIMESTAMP",
+                "ALTER TABLE fever_readings ADD COLUMN non_blanching_rash BOOLEAN NOT NULL DEFAULT FALSE",
+                "ALTER TABLE fever_readings ADD COLUMN bulging_soft_spot BOOLEAN NOT NULL DEFAULT FALSE",
+                "ALTER TABLE fever_readings ADD COLUMN neck_stiffness BOOLEAN NOT NULL DEFAULT FALSE",
+                "ALTER TABLE fever_readings ADD COLUMN seizure BOOLEAN NOT NULL DEFAULT FALSE",
                 "ALTER TABLE newsletters ADD COLUMN target_age_min_years INTEGER",
                 "ALTER TABLE newsletters ADD COLUMN target_age_max_years INTEGER",
             ]
@@ -157,6 +391,8 @@ def create_app():
         except Exception as e:
             app.logger.warning(f"Schema update notice: {e}")
 
+        if db.engine.dialect.name == 'postgresql':
+            _migrate_postgresql_nullable_fever_temperatures(db.engine)
 
     # Attach SocketIO to the app
     socketio.init_app(app)

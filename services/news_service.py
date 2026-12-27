@@ -19,802 +19,809 @@ FALLBACK_IMAGES = {
     'general': 'https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=800&q=80',
 }
 
-# Rich curated fallback articles (multiple distinct batches of 6 per category)
+# Reputable Philippine news domains for live NewsAPI queries
+PH_NEWS_DOMAINS = (
+    'inquirer.net,philstar.com,rappler.com,abs-cbn.com,gmanetwork.com,'
+    'mb.com.ph,pna.gov.ph,manilatimes.net,tribune.net.ph,sunstar.com.ph,'
+    'bworldonline.com,mindanaotimes.com.ph'
+)
+
+# Rich Philippine-based curated fallback articles (multiple distinct batches per category)
 CURATED_FALLBACK_ARTICLES = {
     'nutrition': [
         # Batch 1
         {
-            'title': 'Iron and Brain Growth: Essential Nutrient Timing for Infants & Toddlers',
-            'description': 'Why adequate dietary iron and zinc intake in early childhood are critical for cognitive milestones, and which whole foods provide optimal absorption.',
-            'source': 'HealthyChildren.org',
-            'url': 'https://www.healthychildren.org/English/healthy-living/nutrition/Pages/Iron-Deficiency-Anemia.aspx',
+            'title': 'Pinggang Pinoy for Kids: Building Balanced Go, Grow, and Glow Meals',
+            'description': 'DOST-FNRI and DOH illustrate how Filipino parents can divide a child\'s plate into rice or root crops, fish or eggs, and colorful local vegetables like malunggay and kalabasa.',
+            'source': 'DOST-FNRI',
+            'url': 'https://www.fnri.dost.gov.ph/index.php/tools-and-standard/pinggang-pinoy',
             'urlToImage': 'https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-10-14T09:00:00Z',
+            'publishedAt': 'Dec 04, 2026',
             'category': 'nutrition',
         },
         {
-            'title': 'Navigating Picky Eating: The "Division of Responsibility" Method',
-            'description': 'Pediatric dietitians explain how parents decide what, when, and where food is served, allowing the child autonomy over how much to eat.',
-            'source': 'Ellyn Satter Institute',
-            'url': 'https://www.ellynsatterinstitute.org/how-to-feed/the-division-of-responsibility-in-feeding/',
+            'title': 'First 1,000 Days Under RA 11148: Combating Childhood Stunting in the Philippines',
+            'description': 'The National Nutrition Council highlights maternal nutrition, exclusive breastfeeding, and timely complementary feeding from pregnancy through age two under the Kalusugan at Nutrisyon ng Magnanay Act.',
+            'source': 'National Nutrition Council (NNC)',
+            'url': 'https://nnc.gov.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1505253716362-afaea1d3d1af?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-10-11T12:00:00Z',
+            'publishedAt': 'Dec 01, 2026',
             'category': 'nutrition',
         },
         {
-            'title': 'Smart Finger Foods for Self-Feeding and Fine Motor Development',
-            'description': 'Safe, nutrient-dense soft food finger options that encourage independent hand-to-mouth coordination without choking risks.',
-            'source': 'Pediatric Nutrition Network',
-            'url': 'https://www.eatright.org/food/nutrition/dietary-guidelines-and-myplate/finger-foods-for-babies',
+            'title': 'Malunggay, Kamote, and Monggo: Budget-Friendly Superfoods for Filipino Toddlers',
+            'description': 'Local pediatric nutritionists share how affordable palengke staples provide iron, vitamin A, and plant protein for growing toddlers without relying on pricey imported snacks.',
+            'source': 'Philstar.com',
+            'url': 'https://www.philstar.com/lifestyle/health-and-family',
             'urlToImage': 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-10-09T16:20:00Z',
+            'publishedAt': 'Nov 28, 2026',
             'category': 'nutrition',
         },
         {
-            'title': 'Vitamin D and Calcium: Bone Health Essentials for Growing Children',
-            'description': 'How sunlight exposure, fortified dairy, and leafy greens together support peak bone density during the rapid growth years of early childhood.',
-            'source': 'NIH Office of Dietary Supplements',
-            'url': 'https://ods.od.nih.gov/factsheets/VitaminD-Consumer/',
+            'title': 'DOH & UNICEF Push Exclusive Breastfeeding for the First Six Months',
+            'description': 'Under the Philippine Milk Code and Unang Yakap protocols, breastmilk acts as an infant\'s first defense against pneumonia, diarrhea, and undernutrition.',
+            'source': 'UNICEF Philippines',
+            'url': 'https://www.unicef.org/philippines/',
             'urlToImage': 'https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-10-07T08:45:00Z',
+            'publishedAt': 'Nov 24, 2026',
             'category': 'nutrition',
         },
         {
-            'title': 'Hidden Sugar in Toddler Foods: Label Reading Made Simple',
-            'description': 'Dietitians decode the 60+ names for added sugar on food labels and share practical swaps to reduce intake without eliminating enjoyment.',
-            'source': 'Academy of Nutrition and Dietetics',
-            'url': 'https://www.eatright.org/food/nutrition/dietary-guidelines-and-myplate/sugar-101',
+            'title': 'Cutting Down Salt and Instant Noodles in Filipino Kids\' Diets',
+            'description': 'DOH and NNC urge parents to limit salty chichirya, processed meats, and instant seasoning packets, recommending fresh herbs, calamansi, and home-cooked broths instead.',
+            'source': 'Philippine News Agency (PNA)',
+            'url': 'https://www.pna.gov.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-10-05T14:00:00Z',
+            'publishedAt': 'Nov 20, 2026',
             'category': 'nutrition',
         },
         {
-            'title': 'Introducing Allergenic Foods Early: What the LEAP Study Taught Us',
-            'description': 'New evidence shows early, regular introduction of peanuts and eggs significantly reduces allergy risk in high-risk infants when done correctly.',
-            'source': 'NIAID Allergy Research',
-            'url': 'https://www.niaid.nih.gov/diseases-conditions/peanut-allergy',
+            'title': 'Vitamin A & Iron Supplementation at Your Barangay Health Center',
+            'description': 'Through the DOH Garantisadong Pambata program, Filipino children ages 6 to 59 months can receive free biannual Vitamin A capsules and micronutrient powder at local RHUs.',
+            'source': 'Department of Health (DOH)',
+            'url': 'https://doh.gov.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1620706857370-e1b9770e8bb1?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-10-03T11:30:00Z',
+            'publishedAt': 'Nov 16, 2026',
             'category': 'nutrition',
         },
         # Batch 2
         {
-            'title': 'Gut Health and Probiotics: Building Your Child\'s Microbiome',
-            'description': 'Natural food sources of prebiotic fiber and probiotic cultures like yogurt and kefir that support immunity and healthy digestion in toddlers.',
-            'source': 'Pediatric Gastroenterology Review',
-            'url': 'https://www.healthychildren.org/English/healthy-living/nutrition/Pages/Probiotics.aspx',
+            'title': 'Starting Solid Foods at 6 Months: Nutrient-Rich Lugaw and Mashed Saba',
+            'description': 'Philippine Pediatric Society feeding tips show how enriching plain lugaw with mashed kalabasa, flaked bangus, egg yolk, or malunggay boosts calories and iron safely.',
+            'source': 'Philippine Pediatric Society (PPS)',
+            'url': 'https://pps.org.ph/parents-corner/',
             'urlToImage': 'https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-30T10:00:00Z',
+            'publishedAt': 'Nov 12, 2026',
             'category': 'nutrition',
         },
         {
-            'title': 'Omega-3 DHA for Brain Development: Fish and Plant Sources',
-            'description': 'Why fatty acids are crucial building blocks for retinal and brain tissue, plus safe low-mercury seafood recommendations for toddlers.',
-            'source': 'American Heart Association Pediatrics',
-            'url': 'https://www.eatright.org/food/nutrition/dietary-guidelines-and-myplate/fish-and-kids',
+            'title': 'Omega-3 DHA from Local Fish: Bangus, Galunggong, and Sardines for Brain Growth',
+            'description': 'DOST-FNRI dietary guides emphasize serving deboned fatty Philippine fish twice a week to supply DHA and protein essential for toddler vision and cognition.',
+            'source': 'DOST-FNRI',
+            'url': 'https://www.fnri.dost.gov.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1505253716362-afaea1d3d1af?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-26T14:15:00Z',
+            'publishedAt': 'Nov 08, 2026',
             'category': 'nutrition',
         },
         {
-            'title': 'Transitioning to Cow\'s Milk or Plant Alternatives: What to Choose',
-            'description': 'Comparing whole cow\'s milk, fortified soy milk, and oat beverages for fat, protein, and calcium content at the 12-month milestone.',
-            'source': 'American Academy of Pediatrics',
-            'url': 'https://www.healthychildren.org/English/healthy-living/nutrition/Pages/Recommended-Drinks-for-Young-Children-Ages-0-5.aspx',
-            'urlToImage': 'https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-21T09:30:00Z',
-            'category': 'nutrition',
-        },
-        {
-            'title': 'Sensory-Friendly Mealtime: Overcoming Texture Aversions',
-            'description': 'Occupational therapists offer low-pressure exposure ladders for children who struggle with slimy, crunchy, or mixed-texture foods.',
-            'source': 'Child Mind Institute Nutrition',
-            'url': 'https://childmind.org/article/selective-eating-children/',
+            'title': 'Handling Picky Eating in Filipino Homes Without Mealtime Pressure',
+            'description': 'Local child nutritionists advise offering familiar Filipino viands alongside one small new vegetable, while avoiding sugary snacks or gadgets as mealtime bribes.',
+            'source': 'Smart Parenting PH',
+            'url': 'https://www.smartparenting.com.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-17T11:00:00Z',
+            'publishedAt': 'Nov 03, 2026',
             'category': 'nutrition',
         },
         {
-            'title': 'Plant-Based Toddler Meals: Ensuring Complete Proteins',
-            'description': 'How pairing beans, lentils, whole grains, and seeds ensures growing children receive all nine essential amino acids.',
-            'source': 'Academy of Nutrition and Dietetics',
-            'url': 'https://www.eatright.org/food/nutrition/vegetarian-and-special-diets/vegetarian-diets-for-children',
+            'title': 'Protecting Infant Feeding During Typhoons and Evacuation Emergencies',
+            'description': 'WHO Philippines and DOH remind LGUs and parents why continuing breastfeeding during calamities prevents contaminated-water diarrhea and keeps babies safe.',
+            'source': 'WHO Philippines',
+            'url': 'https://www.who.int/philippines/news',
+            'urlToImage': 'https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=800&q=80',
+            'publishedAt': 'Oct 29, 2026',
+            'category': 'nutrition',
+        },
+        {
+            'title': 'Hidden Sugars in Boxed Juices and Chocolate Drinks: Reading Philippine Labels',
+            'description': 'Pediatric dietitians urge parents to check FDA-mandated nutrition facts on toddler drinks and baon items, prioritizing plain safe water and whole fruits.',
+            'source': 'Inquirer.net',
+            'url': 'https://lifestyle.inquirer.net/',
             'urlToImage': 'https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-13T15:20:00Z',
+            'publishedAt': 'Oct 24, 2026',
             'category': 'nutrition',
         },
         {
-            'title': 'Hydration Guidelines: How Much Water Does Your Toddler Need?',
-            'description': 'Daily ounce recommendations by age group, recognizing mild dehydration, and creating fun water-infusion ideas without juice concentrate.',
-            'source': 'CDC Healthy Schools and Early Care',
-            'url': 'https://www.cdc.gov/nutrition/data-statistics/plain-water-the-healthier-choice.html',
+            'title': 'Safe Hydration in Tropical Heat: Plain Water Over Sweetened Palamig',
+            'description': 'With high Philippine heat indices, pediatricians advise keeping preschoolers hydrated with boiled or purified water rather than sweetened iced tea or powdered juices.',
+            'source': 'Manila Bulletin',
+            'url': 'https://mb.com.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1505751172876-fa1923c5c528?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-08T08:50:00Z',
+            'publishedAt': 'Oct 19, 2026',
             'category': 'nutrition',
         },
         # Batch 3
         {
-            'title': 'Healthy Fats for Toddler Energy: Avocado, Nut Butters, and Olive Oil',
-            'description': 'Why infants and young toddlers need roughly 40% of their daily calories from dietary fats to fuel rapid brain and cellular development.',
-            'source': 'HealthyChildren.org',
-            'url': 'https://www.healthychildren.org/English/healthy-living/nutrition/Pages/Dietary-Fats-Good-vs-Bad.aspx',
+            'title': 'Fortified Rice and Iodized Salt: Everyday Micronutrients Under Philippine Law',
+            'description': 'Under the ASIN Law and Food Fortification Act, choosing Sangkap Pinoy Seal staples helps protect Filipino children from iodine deficiency and iron-deficiency anemia.',
+            'source': 'National Nutrition Council (NNC)',
+            'url': 'https://nnc.gov.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-02T13:40:00Z',
+            'publishedAt': 'Oct 14, 2026',
             'category': 'nutrition',
         },
         {
-            'title': 'Managing Food Refusal Without Power Struggles at the Family Table',
-            'description': 'Pediatric psychologists explain how pressure to eat decreases appetite, while neutral exposure encourages curiosity and trying new vegetables.',
-            'source': 'Zero to Three Nutrition',
-            'url': 'https://www.zerotothree.org/resource/toddler-nutrition-and-picky-eating/',
+            'title': 'DSWD and DOH Expand Supplementary Feeding for Daycare Children',
+            'description': 'Converged national and barangay nutrition programs deliver hot, locally sourced meals for underweight children ages 2 to 5 enrolled in Child Development Centers.',
+            'source': 'DSWD Philippines',
+            'url': 'https://www.dswd.gov.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-08-28T10:15:00Z',
+            'publishedAt': 'Oct 09, 2026',
             'category': 'nutrition',
         },
         {
-            'title': 'Snack Schedules That Support Steady Blood Sugar in Active Children',
-            'description': 'Structuring balanced mid-morning and afternoon snacks with protein and complex carbs to prevent toddler meltdowns and energy crashes.',
-            'source': 'Ellyn Satter Feeding Dynamics',
-            'url': 'https://www.ellynsatterinstitute.org/family-meals-and-snacks/',
+            'title': 'Healthy Baon Ideas for Preschoolers: Kamote Fries, Boiled Eggs, and Fresh Fruit',
+            'description': 'Filipino nutritionists share quick, spoilage-safe snack box combinations that stay fresh in tropical weather without relying on hotdogs or packaged pastries.',
+            'source': 'theAsianparent Philippines',
+            'url': 'https://ph.theasianparent.com/',
             'urlToImage': 'https://images.unsplash.com/photo-1505253716362-afaea1d3d1af?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-08-24T16:00:00Z',
+            'publishedAt': 'Oct 04, 2026',
             'category': 'nutrition',
         },
         {
-            'title': 'Choline and Folate: The Unsung Heroes of Early Neurodevelopment',
-            'description': 'Egg yolks, liver, poultry, and beans provide choline that supports memory centers in developing brains during the first 1,000 days.',
-            'source': 'NIH Office of Dietary Supplements',
-            'url': 'https://ods.od.nih.gov/factsheets/Choline-Consumer/',
+            'title': 'Addressing Childhood Obesity Alongside Undernutrition in Metro Manila',
+            'description': 'UNICEF Philippines reports a growing double burden of malnutrition, calling on schools and families to swap ultra-processed snacks for fruits, gulay, and active play.',
+            'source': 'UNICEF Philippines',
+            'url': 'https://www.unicef.org/philippines/stories',
             'urlToImage': 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-08-19T11:20:00Z',
+            'publishedAt': 'Sep 29, 2026',
             'category': 'nutrition',
         },
         {
-            'title': 'Homemade vs. Store-Bought Baby Food: Nutritional Comparisons',
-            'description': 'A neutral guide evaluating commercial pouches against fresh home preparation, focusing on texture progression and micronutrient retention.',
-            'source': 'American Academy of Pediatrics',
-            'url': 'https://www.healthychildren.org/English/ages-stages/baby/feeding-nutrition/Pages/Homemade-Baby-Food.aspx',
+            'title': 'Zinc and Protein for Recovery: Feeding Toddlers After Illness',
+            'description': 'Philippine health workers explain why offering extra small meals of tinola broth, soft tofu, egg, and rice after an infection helps toddlers regain lost weight.',
+            'source': 'Philippine Information Agency (PIA)',
+            'url': 'https://pia.gov.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-08-15T09:10:00Z',
+            'publishedAt': 'Sep 24, 2026',
             'category': 'nutrition',
         },
         {
-            'title': 'Zinc for Immune Resilience: Serving Seeds, Meats, and Legumes',
-            'description': 'How zinc deficiency impairs epithelial repair and immune defense in young toddlers, plus kid-approved recipes to boost absorption.',
-            'source': 'Pediatric Clinical Nutrition',
-            'url': 'https://www.eatright.org/food/vitamins-and-supplements/nutrient-rich-foods/zinc',
+            'title': 'Introducing Eggs, Fish, and Peanuts Early: Updated Pediatric Allergy Advice',
+            'description': 'Philippine pediatric allergists discuss safe, gradual introduction of common allergens from 6 months onward to help lower food allergy risks.',
+            'source': 'GMA News',
+            'url': 'https://www.gmanetwork.com/news/',
             'urlToImage': 'https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-08-10T14:30:00Z',
+            'publishedAt': 'Sep 19, 2026',
             'category': 'nutrition',
         },
     ],
     'parenting': [
         # Batch 1
         {
-            'title': 'Positive Parenting: Building Emotional Resilience in Young Children',
-            'description': 'Child psychologists share core techniques for validating toddlers\' emotions while setting calm, consistent developmental boundaries at home.',
-            'source': 'American Academy of Pediatrics',
-            'url': 'https://www.healthychildren.org/English/family-life/family-dynamics/communication-discipline/Pages/Positive-Discipline-and-Child-Guidance.aspx',
+            'title': 'Disiplinang Walang Palo: Practicing Positive Discipline in Filipino Homes',
+            'description': 'Philippine child psychologists and UNICEF share calm, respectful boundary-setting techniques that build trust and emotional regulation without physical punishment.',
+            'source': 'UNICEF Philippines',
+            'url': 'https://www.unicef.org/philippines/',
             'urlToImage': 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-10-12T08:00:00Z',
+            'publishedAt': 'Dec 05, 2026',
             'category': 'parenting',
         },
         {
-            'title': 'The Power of Reading Aloud: Language Milestones for Ages 1 to 5',
-            'description': 'How 15 minutes of daily interactive storytelling stimulates vocabulary expansion, cognitive development, and secure parental bonding.',
-            'source': 'Zero to Three Early Learning',
-            'url': 'https://www.zerotothree.org/resource/developing-early-literacy-skills/',
+            'title': 'Bilingual Storytelling at Home: Building Filipino and English Vocabulary Early',
+            'description': 'ECCD Council specialists explain how reading Adarna House picture books and chatting in both mother tongue and English strengthens early literacy from ages 1 to 5.',
+            'source': 'ECCD Council',
+            'url': 'https://eccdcouncil.gov.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-10-10T11:30:00Z',
+            'publishedAt': 'Dec 02, 2026',
             'category': 'parenting',
         },
         {
-            'title': 'Managing Toddler Tantrums with Mindful Co-Regulation',
-            'description': 'Evidence-backed strategies to help parents remain calm and provide soothing physical reassurance during intense sensory meltdowns.',
-            'source': 'Child Mind Institute',
-            'url': 'https://childmind.org/article/how-to-handle-tantrums-and-meltdowns/',
+            'title': 'Handling Toddler Tantrums Without Shouting: Co-Regulation Tips for Parents',
+            'description': 'Philippine Pediatric Society behavioral experts outline how staying grounded, naming big feelings in Tagalog or English, and offering comfort help toddlers calm down faster.',
+            'source': 'Philippine Pediatric Society (PPS)',
+            'url': 'https://pps.org.ph/parents-corner/',
             'urlToImage': 'https://images.unsplash.com/photo-1476703993599-0035a21b17a9?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-10-08T14:15:00Z',
+            'publishedAt': 'Nov 27, 2026',
             'category': 'parenting',
         },
         {
-            'title': 'Screen Time and Young Children: Evidence-Based Limits by Age',
-            'description': 'Updated guidance from pediatric associations on how much screen time is appropriate for infants, toddlers, and preschoolers and what content matters most.',
-            'source': 'American Academy of Pediatrics',
-            'url': 'https://www.healthychildren.org/English/family-life/Media/Pages/Where-We-Stand-TV-Viewing-Time.aspx',
+            'title': 'Screen Time Limits for Filipino Toddlers: Protecting Speech and Sleep',
+            'description': 'Local developmental pediatricians warn against early tablet and YouTube exposure, advising zero screens under 18 months and co-viewing only under 1 hour for ages 2 to 5.',
+            'source': 'Rappler',
+            'url': 'https://www.rappler.com/',
             'urlToImage': 'https://images.unsplash.com/photo-1587240602618-4a10bb16f8b2?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-10-06T09:00:00Z',
+            'publishedAt': 'Nov 23, 2026',
             'category': 'parenting',
         },
         {
-            'title': 'Sleep Training Methods Compared: What the Research Actually Says',
-            'description': 'A neutral look at graduated extinction, bedtime fading, and no-cry approaches, with outcomes data for infant sleep duration and parent wellbeing.',
-            'source': 'Sleep Foundation Pediatrics',
-            'url': 'https://www.sleepfoundation.org/baby-sleep/sleep-training',
-            'urlToImage': 'https://images.unsplash.com/photo-1519689680058-324335c77eba?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-10-04T07:30:00Z',
-            'category': 'parenting',
-        },
-        {
-            'title': 'Building Secure Attachment: Simple Daily Habits That Make a Difference',
-            'description': 'Responsive caregiving, eye contact, and predictable routines in the first three years lay the neurological groundwork for trust and emotional security.',
-            'source': 'Zero to Three',
-            'url': 'https://www.zerotothree.org/resource/attachment-and-bonding/',
+            'title': 'Co-Parenting with Lolo, Lola, and Yaya: Aligning Routines in Extended Homes',
+            'description': 'Practical strategies for Filipino parents to keep mealtime, nap schedules, and gentle discipline consistent across multigenerational caregivers.',
+            'source': 'Smart Parenting PH',
+            'url': 'https://www.smartparenting.com.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1606092195730-5d7b9af1efc5?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-10-02T10:00:00Z',
+            'publishedAt': 'Nov 18, 2026',
+            'category': 'parenting',
+        },
+        {
+            'title': 'Free PhilHealth Konsulta and Well-Baby Checkups for Filipino Families',
+            'description': 'How parents can register their children with accredited PhilHealth Konsulta providers and barangay health centers for routine growth and developmental monitoring.',
+            'source': 'PhilHealth',
+            'url': 'https://www.philhealth.gov.ph/',
+            'urlToImage': 'https://images.unsplash.com/photo-1519689680058-324335c77eba?auto=format&fit=crop&w=800&q=80',
+            'publishedAt': 'Nov 14, 2026',
             'category': 'parenting',
         },
         # Batch 2
         {
-            'title': 'Fostering Independence in Preschoolers: Chores and Daily Choices',
-            'description': 'Empowering toddlers and preschoolers with age-appropriate responsibility fosters intrinsic confidence, problem solving, and cooperativeness.',
-            'source': 'Child Development Institute',
-            'url': 'https://www.zerotothree.org/resource/fostering-independence-in-early-childhood/',
-            'urlToImage': 'https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-28T09:15:00Z',
-            'category': 'parenting',
-        },
-        {
-            'title': 'Social-Emotional Milestones: How Toddlers Learn Empathy and Sharing',
-            'description': 'Insights into the neurobiology of early childhood friendships, turn-taking development, and guiding toddlers through conflict peacefully.',
-            'source': 'American Psychological Association',
-            'url': 'https://www.apa.org/topics/parenting/emotion-regulation',
-            'urlToImage': 'https://images.unsplash.com/photo-1485546246426-74dc88dec4d9?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-25T11:40:00Z',
-            'category': 'parenting',
-        },
-        {
-            'title': 'Separation Anxiety in Early Childhood: Gentle Transition Techniques',
-            'description': 'Pediatric strategies for smooth daycare drop-offs, reassuring goodbye rituals, and helping your child develop internal coping mechanisms.',
-            'source': 'HealthyChildren.org',
-            'url': 'https://www.healthychildren.org/English/ages-stages/toddler/Pages/Soothing-Your-Childs-Separation-Anxiety.aspx',
-            'urlToImage': 'https://images.unsplash.com/photo-1476703993599-0035a21b17a9?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-22T08:20:00Z',
-            'category': 'parenting',
-        },
-        {
-            'title': 'Sibling Rivalry and New Baby Adjustments: Preparing Your Child',
-            'description': 'Actionable steps to help an older sibling feel valued and secure when welcoming a newborn brother or sister into the household.',
-            'source': 'Seattle Children\'s Hospital',
-            'url': 'https://www.seattlechildrens.org/health-safety/keeping-kids-healthy/development/sibling-rivalry/',
-            'urlToImage': 'https://images.unsplash.com/photo-1516627145497-ae6968895b74?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-18T13:00:00Z',
-            'category': 'parenting',
-        },
-        {
-            'title': 'Speech and Language Milestones: When to Seek Speech Therapy',
-            'description': 'A clear developmental guide tracking phoneme production, vocabulary count, and sentence formation from 12 to 36 months.',
-            'source': 'ASHA Pediatric Speech',
-            'url': 'https://www.asha.org/public/speech/development/',
+            'title': 'Early Detection of Speech Delays: When to Consult a Developmental Pediatrician',
+            'description': 'Philippine speech-language pathologists share key 12-to-36-month milestones and where families can seek early intervention in Metro Manila and regional hospitals.',
+            'source': 'Inquirer.net',
+            'url': 'https://lifestyle.inquirer.net/',
             'urlToImage': 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-15T10:10:00Z',
+            'publishedAt': 'Nov 09, 2026',
             'category': 'parenting',
         },
         {
-            'title': 'Constructive Discipline: Replacing Time-Outs with Connection',
-            'description': 'Why neuroscientists suggest collaborative problem-solving over isolation when helping dysregulated young children understand household boundaries.',
-            'source': 'Harvard Center on the Developing Child',
-            'url': 'https://developingchild.harvard.edu/resources/inbrief-the-science-of-early-childhood-development/',
+            'title': 'Preparing Your Child for Barangay Child Development Center or Preschool',
+            'description': 'ECCD educators offer gentle goodbye rituals and socialization games to ease separation anxiety during a Filipino child\'s first daycare or kinder transition.',
+            'source': 'ECCD Council',
+            'url': 'https://eccdcouncil.gov.ph/',
+            'urlToImage': 'https://images.unsplash.com/photo-1476703993599-0035a21b17a9?auto=format&fit=crop&w=800&q=80',
+            'publishedAt': 'Nov 05, 2026',
+            'category': 'parenting',
+        },
+        {
+            'title': 'Palarong Pinoy and Outdoor Play: Boosting Motor Skills Away from Gadgets',
+            'description': 'Why classic neighborhood games like habulan, luksong tinik, and taguan build balance, social confidence, and physical resilience in young Filipino kids.',
+            'source': 'Philippine Information Agency (PIA)',
+            'url': 'https://pia.gov.ph/',
+            'urlToImage': 'https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=800&q=80',
+            'publishedAt': 'Oct 31, 2026',
+            'category': 'parenting',
+        },
+        {
+            'title': 'Supporting Working Filipino Parents: Breastfeeding Spaces and Parental Leave Rights',
+            'description': 'A guide to the Expanded Maternity Leave Law, Paternity Leave, and workplace lactation stations mandated under RA 10028 in the Philippines.',
+            'source': 'Philippine News Agency (PNA)',
+            'url': 'https://www.pna.gov.ph/',
+            'urlToImage': 'https://images.unsplash.com/photo-1516627145497-ae6968895b74?auto=format&fit=crop&w=800&q=80',
+            'publishedAt': 'Oct 26, 2026',
+            'category': 'parenting',
+        },
+        {
+            'title': 'Teaching Empathy and Sharing: Guiding Toddlers Through Playdate Conflicts',
+            'description': 'Local child development specialists share step-by-step scripts for helping Filipino toddlers take turns, express frustration, and repair friendships.',
+            'source': 'theAsianparent Philippines',
+            'url': 'https://ph.theasianparent.com/',
+            'urlToImage': 'https://images.unsplash.com/photo-1485546246426-74dc88dec4d9?auto=format&fit=crop&w=800&q=80',
+            'publishedAt': 'Oct 21, 2026',
+            'category': 'parenting',
+        },
+        {
+            'title': 'Welcoming a New Baby Without Sibling Jealousy: Practical Household Steps',
+            'description': 'Tips from Philippine pediatricians on involving an older ate or kuya in safe baby care routines while protecting one-on-one bonding time.',
+            'source': 'Philstar.com',
+            'url': 'https://www.philstar.com/lifestyle/health-and-family',
             'urlToImage': 'https://images.unsplash.com/photo-1606092195730-5d7b9af1efc5?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-12T14:30:00Z',
+            'publishedAt': 'Oct 16, 2026',
             'category': 'parenting',
         },
         # Batch 3
         {
-            'title': 'Outdoor Nature Play: Cognitive and Sensory Benefits for Toddlers',
-            'description': 'How free exploration in mud, grass, and open parks develops proprioception, executive function, and lowers early stress hormone levels.',
-            'source': 'National Association for the Education of Young Children',
-            'url': 'https://www.naeyc.org/resources/pubs/yc/may2019/nature-play-outdoors',
-            'urlToImage': 'https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-06T09:00:00Z',
-            'category': 'parenting',
-        },
-        {
-            'title': 'Preventing Parental Burnout: Restoring Emotional Bandwidth',
-            'description': 'Practical boundaries, micro-moments of self-care, and partner communication to preserve empathy and patience during high-stress parenting phases.',
-            'source': 'American Psychological Association',
-            'url': 'https://www.apa.org/topics/parenting/burnout',
+            'title': 'Caring for Parents\' Mental Health: Preventing Burnout in Young Families',
+            'description': 'Philippine mental health advocates highlight the National Center for Mental Health hotlines and simple daily support habits for exhausted moms and dads.',
+            'source': 'ABS-CBN News',
+            'url': 'https://news.abs-cbn.com/',
             'urlToImage': 'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-01T15:20:00Z',
+            'publishedAt': 'Oct 11, 2026',
             'category': 'parenting',
         },
         {
-            'title': 'Potty Training Readiness: Recognizing Physical & Behavioral Signs',
-            'description': 'Why pushing potty training before developmental readiness causes setbacks, and how child-led pacing creates confidence without anxiety.',
-            'source': 'HealthyChildren.org',
-            'url': 'https://www.healthychildren.org/English/ages-stages/toddler/toilet-training/Pages/default.aspx',
+            'title': 'Potty Training Readiness: Patient, Shame-Free Approaches for Toddlers',
+            'description': 'Pediatricians explain physical signs of readiness around ages 2 to 3 and why avoiding scolding or comparison leads to faster, calmer toilet independence.',
+            'source': 'Philippine Pediatric Society (PPS)',
+            'url': 'https://pps.org.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-08-27T11:45:00Z',
+            'publishedAt': 'Oct 06, 2026',
             'category': 'parenting',
         },
         {
-            'title': 'Music and Rhythm in Early Childhood: Wiring Brains for Math & Language',
-            'description': 'Daily singing, clapping games, and exposure to varied musical cadences enhance auditory processing and phonetic awareness in early childhood.',
-            'source': 'Zero to Three Child Development',
-            'url': 'https://www.zerotothree.org/resource/music-and-toddlers/',
+            'title': 'Filipino Folk Songs and Lullabies: Boosting Early Language and Auditory Skills',
+            'description': 'Singing classics like Bahay Kubo and Leron Leron Sinta with clapping rhythms strengthens infant bonding, memory, and early phonological awareness.',
+            'source': 'Manila Bulletin',
+            'url': 'https://mb.com.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1587240602618-4a10bb16f8b2?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-08-22T08:30:00Z',
+            'publishedAt': 'Oct 01, 2026',
             'category': 'parenting',
         },
         {
-            'title': 'Managing Night Fears and Separation at Bedtime: Warm Rituals',
-            'description': 'Transforming nighttime protests into calming connection through transitional objects, dim lighting routines, and low-stimulus storytelling.',
-            'source': 'Child Mind Institute',
-            'url': 'https://childmind.org/article/bedtime-problems-in-young-children/',
+            'title': 'Consistent Bedtime Routines in Tropical Homes: Cooler Rooms and Calmer Nights',
+            'description': 'How a warm evening bath, breathable cotton pajamas, dimmed lights, and quiet storytelling help Filipino toddlers settle into restorative 10–12 hour sleep.',
+            'source': 'Smart Parenting PH',
+            'url': 'https://www.smartparenting.com.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1519689680058-324335c77eba?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-08-17T13:00:00Z',
+            'publishedAt': 'Sep 26, 2026',
             'category': 'parenting',
         },
         {
-            'title': 'The Power of Unstructured Play: Building Imagination and Grit',
-            'description': 'Why open-ended play with cardboard boxes and blocks fosters far greater problem-solving resilience than rigid, rule-based structured activities.',
-            'source': 'Harvard Graduate School of Education',
-            'url': 'https://www.gse.harvard.edu/ideas/ed-magazine/play-critical-child-development',
+            'title': 'Raising Independent Preschoolers Through Simple Pagliligpit Chores',
+            'description': 'Age-appropriate tasks like putting toys back in bins, setting spoons on the table, and watering plants teach confidence and responsibility.',
+            'source': 'GMA News',
+            'url': 'https://www.gmanetwork.com/news/',
             'urlToImage': 'https://images.unsplash.com/photo-1485546246426-74dc88dec4d9?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-08-12T10:10:00Z',
+            'publishedAt': 'Sep 21, 2026',
+            'category': 'parenting',
+        },
+        {
+            'title': 'Helping Children Cope After Typhoons and Earthquakes: UNICEF PH Guide',
+            'description': 'Reassuring routines, honest age-appropriate answers, and expressive play help young Filipino children process stress after natural disasters.',
+            'source': 'UNICEF Philippines',
+            'url': 'https://www.unicef.org/philippines/stories',
+            'urlToImage': 'https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=800&q=80',
+            'publishedAt': 'Sep 16, 2026',
             'category': 'parenting',
         },
     ],
     'safety': [
         # Batch 1
         {
-            'title': 'Complete Home Babyproofing Checklist by Developmental Stage',
-            'description': 'From anchor straps on heavy furniture to outlet locks and stair gates, essential preventative measures for crawling and walking infants.',
-            'source': 'Safe Kids Worldwide',
-            'url': 'https://www.safekids.org/safetytips/field_risks/home-safety',
-            'urlToImage': 'https://images.unsplash.com/photo-1516627145497-ae6968895b74?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-10-13T10:00:00Z',
-            'category': 'safety',
-        },
-        {
-            'title': 'Safe Sleep Environments: Updated Pediatric Guidelines',
-            'description': 'Key recommendations on firm mattresses, back-sleeping, eliminating loose blankets, and sharing a room without bed-sharing.',
-            'source': 'AAP Pediatric Guidance',
-            'url': 'https://www.healthychildren.org/English/ages-stages/baby/sleep/Pages/A-Parents-Guide-to-Safe-Sleep.aspx',
-            'urlToImage': 'https://images.unsplash.com/photo-1519689680058-324335c77eba?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-10-07T15:00:00Z',
-            'category': 'safety',
-        },
-        {
-            'title': 'Water Safety at Home: Bath Time and Small Pool Precautions',
-            'description': 'Why touch supervision is mandatory whenever young children are near standing water, and how to eliminate unexpected bathroom hazards.',
-            'source': 'Mayo Clinic Health',
-            'url': 'https://www.mayoclinic.org/healthy-lifestyle/infant-and-toddler-health/in-depth/child-safety/art-20044744',
-            'urlToImage': 'https://images.unsplash.com/photo-1508873696983-2df5293cb32f?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-10-05T13:45:00Z',
-            'category': 'safety',
-        },
-        {
-            'title': 'Car Seat Safety by Age and Weight: Installing It Right',
-            'description': 'Updated guidelines on rear-facing, forward-facing, booster, and seat-belt transitions, plus proper installation angle and harness tightness checks.',
-            'source': 'National Highway Traffic Safety Administration',
-            'url': 'https://www.nhtsa.gov/equipment/car-seats-and-booster-seats',
+            'title': 'RA 11229 Child Car Seat Law: Choosing and Installing Restraints in the Philippines',
+            'description': 'LTO and child safety advocates explain rear-facing and booster seat rules under the Child Safety in Motor Vehicles Act to protect kids on Philippine roads.',
+            'source': 'LTO Philippines',
+            'url': 'https://lto.gov.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1591018533626-0bb5eb30fbfb?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-10-11T09:00:00Z',
+            'publishedAt': 'Dec 04, 2026',
             'category': 'safety',
         },
         {
-            'title': 'Choking Hazard Guide: Foods and Objects to Avoid Under Age 4',
-            'description': 'A detailed breakdown of high-risk foods by texture and size, plus how to perform back blows and abdominal thrusts on infants and toddlers.',
-            'source': 'American Red Cross',
-            'url': 'https://www.redcross.org/take-a-class/resources/articles/infant-choking',
-            'urlToImage': 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-10-09T12:30:00Z',
+            'title': 'Bathroom Bucket (Balde) & Pool Safety: Preventing Silent Drowning at Home',
+            'description': 'Philippine Red Cross and DOH warn that infants can drown in just inches of water in bathroom pails or inflatable pools—always empty balde after use and keep touch supervision.',
+            'source': 'Philippine Red Cross',
+            'url': 'https://redcross.org.ph/',
+            'urlToImage': 'https://images.unsplash.com/photo-1508873696983-2df5293cb32f?auto=format&fit=crop&w=800&q=80',
+            'publishedAt': 'Nov 30, 2026',
             'category': 'safety',
         },
         {
-            'title': 'Sun Safety for Infants and Toddlers: SPF, Shade, and Timing',
-            'description': 'Why sunscreen is not recommended under 6 months, and the shade-and-cover strategy pediatricians recommend for protecting sensitive skin outdoors.',
-            'source': 'Skin Cancer Foundation',
-            'url': 'https://www.skincancer.org/skin-cancer-prevention/sun-protection/children-and-sun-protection/',
+            'title': 'Mosquito & Dengue Protection for Babies: Kulambo, Screens, and Safe Repellents',
+            'description': 'DOH and PPS outline the 4S/5S anti-dengue strategy—eliminating stagnant water in flower pots and roof gutters while using mosquito nets and child-safe repellents.',
+            'source': 'Department of Health (DOH)',
+            'url': 'https://doh.gov.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1520637836862-4d197d17c93a?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-10-07T10:15:00Z',
+            'publishedAt': 'Nov 25, 2026',
+            'category': 'safety',
+        },
+        {
+            'title': 'UP-PGH Poison Control Tips: Securing Muriatic Acid, Kerosene, and Medicines',
+            'description': 'The UP-PGH National Poison Management and Control Center urges families never to store bleach, kerosene, or cleaning agents in soft-drink bottles within reach of toddlers.',
+            'source': 'UP-PGH Poison Control',
+            'url': 'https://www.pgh.gov.ph/',
+            'urlToImage': 'https://images.unsplash.com/photo-1584515933487-779824d29309?auto=format&fit=crop&w=800&q=80',
+            'publishedAt': 'Nov 21, 2026',
+            'category': 'safety',
+        },
+        {
+            'title': 'Safe Infant Sleep in Filipino Households: Firm Mats and Clear Cribs',
+            'description': 'Pediatricians advise placing babies on their backs on firm surfaces free of loose pillows, kulambo gaps, or heavy blankets to reduce sudden infant sleep risks.',
+            'source': 'Philippine Pediatric Society (PPS)',
+            'url': 'https://pps.org.ph/parents-corner/',
+            'urlToImage': 'https://images.unsplash.com/photo-1519689680058-324335c77eba?auto=format&fit=crop&w=800&q=80',
+            'publishedAt': 'Nov 17, 2026',
+            'category': 'safety',
+        },
+        {
+            'title': 'Choking Prevention & First Aid: Dangerous Foods and Small Toy Parts Under Age 4',
+            'description': 'Philippine Red Cross demonstrates cutting grapes, lanzones, and fish balls safely, plus step-by-step infant back blows and abdominal thrusts.',
+            'source': 'Philippine Red Cross',
+            'url': 'https://redcross.org.ph/',
+            'urlToImage': 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=800&q=80',
+            'publishedAt': 'Nov 13, 2026',
             'category': 'safety',
         },
         # Batch 2
         {
-            'title': 'Burn and Scald Prevention: Kitchen and Water Heater Safety',
-            'description': 'Setting household water heaters below 120°F (49°C), stove knob guards, and establishing a three-foot toddler-free zone around ovens.',
-            'source': 'Safe Kids Worldwide',
-            'url': 'https://www.safekids.org/safetytips/field_risks/burns-and-scalds',
-            'urlToImage': 'https://images.unsplash.com/photo-1516627145497-ae6968895b74?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-29T12:00:00Z',
-            'category': 'safety',
-        },
-        {
-            'title': 'Pediatric First Aid Kit: What Every Family Home Needs',
-            'description': 'Pediatrician-curated checklist of bandages, thermometers, antiseptic solutions, antihistamines, and emergency poison control contact cards.',
-            'source': 'American Academy of Pediatrics',
-            'url': 'https://www.healthychildren.org/English/safety-prevention/at-home/Pages/First-Aid-Kit-Chock-Full-of-Useful-Items.aspx',
+            'title': 'Typhoon & Flood Go-Bag for Kids: Essential Checklist for Filipino Families',
+            'description': 'Philippine emergency agencies recommend packing clean water, ORS packets, child paracetamol, dry clothes, flashlight, and laminated immunization cards.',
+            'source': 'Philippine Information Agency (PIA)',
+            'url': 'https://pia.gov.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-24T16:00:00Z',
+            'publishedAt': 'Nov 08, 2026',
             'category': 'safety',
         },
         {
-            'title': 'Window and Balcony Safety: Proven Guards and Locks',
-            'description': 'Why window screens are not designed to stop falls, and how certified 4-inch stop-locks prevent high-risk falls in multistory homes.',
-            'source': 'National Safety Council',
-            'url': 'https://www.nsc.org/community-safety/safety-topics/child-safety/window-safety',
+            'title': 'Kitchen & Iron (Plantsa) Burn Prevention in Busy Filipino Homes',
+            'description': 'BFP safety reminders cover turning pot handles inward, locking LPG regulators, keeping hot thermos flasks high up, and unplugging flat irons out of reach.',
+            'source': 'Philstar.com',
+            'url': 'https://www.philstar.com/lifestyle/health-and-family',
+            'urlToImage': 'https://images.unsplash.com/photo-1516627145497-ae6968895b74?auto=format&fit=crop&w=800&q=80',
+            'publishedAt': 'Nov 03, 2026',
+            'category': 'safety',
+        },
+        {
+            'title': 'Condo Balcony & Window Grille Safety: Preventing Childhood Falls',
+            'description': 'Safety engineers urge parents in high-rise condos and two-storey homes to check vertical grille spacing, install window stoppers, and keep chairs away from railings.',
+            'source': 'Manila Bulletin',
+            'url': 'https://mb.com.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1519689680058-324335c77eba?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-19T08:30:00Z',
+            'publishedAt': 'Oct 28, 2026',
             'category': 'safety',
         },
         {
-            'title': 'Household Poison Control: Securing Medicines and Cleaners',
-            'description': 'Storing prescription medicines out of reach and sight, child-resistant caps, and immediate steps if a child ingests a cleaning compound.',
-            'source': 'American Association of Poison Control Centers',
-            'url': 'https://www.poison.org/articles/keep-kids-safe-from-household-poisons',
-            'urlToImage': 'https://images.unsplash.com/photo-1584515933487-779824d29309?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-14T11:45:00Z',
+            'title': 'Extension Cords, Electric Fans, and Outlets: Babyproofing Philippine Appliances',
+            'description': 'Using fine-mesh electric fan covers, outlet caps, and concealed surge protectors prevents finger injuries and electrical shocks as babies start crawling.',
+            'source': 'Smart Parenting PH',
+            'url': 'https://www.smartparenting.com.ph/',
+            'urlToImage': 'https://images.unsplash.com/photo-1591018533626-0bb5eb30fbfb?auto=format&fit=crop&w=800&q=80',
+            'publishedAt': 'Oct 23, 2026',
             'category': 'safety',
         },
         {
-            'title': 'Button Battery and Magnet Hazards: Critical Warning for Parents',
-            'description': 'High-power button batteries and neodymium magnets create severe internal tissue erosion within two hours if swallowed. Here\'s what to secure.',
-            'source': 'CPSC Child Safety',
-            'url': 'https://www.cpsc.gov/Safety-Education/Safety-Education-Centers/Button-Battery-Safety',
+            'title': 'Button Batteries and Small Magnets: Critical Swallowing Hazard Alert',
+            'description': 'Local pediatricians warn that coin batteries from remote controls and musical toys can burn esophageal tissue within two hours—seek ER care immediately if suspected.',
+            'source': 'Philippine Pediatric Society (PPS)',
+            'url': 'https://pps.org.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-10T14:20:00Z',
+            'publishedAt': 'Oct 18, 2026',
             'category': 'safety',
         },
         {
-            'title': 'Playground and Helmet Safety: Preventing Head Injuries',
-            'description': 'Guidelines on impact-absorbing wood mulch or rubber surfacing, properly fitted multi-sport helmets, and supervision during climbing play.',
-            'source': 'CDC Injury Prevention',
-            'url': 'https://www.cdc.gov/heads-up/parents/index.html',
-            'urlToImage': 'https://images.unsplash.com/photo-1520637836862-4d197d17c93a?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-05T09:10:00Z',
+            'title': 'Chikiting Ligtas & Routine Vaccines: Keeping Philippine Kids Protected',
+            'description': 'DOH and WHO Philippines urge parents to complete free BCG, Pentavalent, OPV, PCV, and MMR shots at Barangay Health Centers on schedule.',
+            'source': 'WHO Philippines',
+            'url': 'https://www.who.int/philippines/health-topics',
+            'urlToImage': 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=800&q=80',
+            'publishedAt': 'Oct 13, 2026',
             'category': 'safety',
         },
         # Batch 3
         {
-            'title': 'Toy Safety and Recall Checks: Avoiding Hidden Hazards',
-            'description': 'Verifying age labels on packaging, avoiding small parts under 3 years old, and checking monthly consumer product recall registers.',
-            'source': 'US Consumer Product Safety Commission',
-            'url': 'https://www.cpsc.gov/Recalls',
+            'title': 'FDA Toy Safety Advisories: Avoiding Lead Paint and Unlabeled Plastic Toys',
+            'description': 'Philippine health and consumer groups remind parents to check FDA toy notifications, age-appropriateness labels, and smooth edges before buying gifts.',
+            'source': 'Philippine News Agency (PNA)',
+            'url': 'https://www.pna.gov.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1516627145497-ae6968895b74?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-08-30T10:00:00Z',
+            'publishedAt': 'Oct 08, 2026',
             'category': 'safety',
         },
         {
-            'title': 'Pet Interaction Safety: Teaching Gentle Touch and Space',
-            'description': 'Never leaving infants or toddlers alone with family pets, reading canine stress signals, and establishing safe feeding zones for animals.',
-            'source': 'Humane Society & AAP',
-            'url': 'https://www.healthychildren.org/English/safety-prevention/all-around/Pages/Animals-and-Your-Child.aspx',
+            'title': 'Dog Bite Prevention & Anti-Rabies Protocol for Filipino Children',
+            'description': 'DOH Animal Bite Treatment Centers advise teaching kids never to disturb eating or sleeping pets, and washing any scratch or bite immediately with soap and running water.',
+            'source': 'Department of Health (DOH)',
+            'url': 'https://doh.gov.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1508873696983-2df5293cb32f?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-08-25T14:30:00Z',
+            'publishedAt': 'Oct 03, 2026',
             'category': 'safety',
         },
         {
-            'title': 'Fire and Carbon Monoxide Safety: Home Drills and Alarm Audits',
-            'description': 'Testing interconnected smoke and CO detectors monthly, fire escape ladder placement, and teaching toddlers to get low and exit calmly.',
-            'source': 'National Fire Protection Association',
-            'url': 'https://www.nfpa.org/education-and-research/home-fire-safety',
+            'title': 'Fire & Candle Safety: Preventing Faulty Wiring and Lighter Accidents at Home',
+            'description': 'Following Philippine fire safety guidelines, families should inspect octopus connections, keep matches and lighters locked away, and practice a clear home exit plan.',
+            'source': 'GMA News',
+            'url': 'https://www.gmanetwork.com/news/',
             'urlToImage': 'https://images.unsplash.com/photo-1519689680058-324335c77eba?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-08-20T11:15:00Z',
+            'publishedAt': 'Sep 28, 2026',
             'category': 'safety',
         },
         {
-            'title': 'Electrical Cord and Outlet Safety: Concealing Home Wiring',
-            'description': 'Tamper-resistant receptacle covers, eliminating hanging curtain cords, and securing power strips inside enclosed wire organizers.',
-            'source': 'Electrical Safety Foundation',
-            'url': 'https://www.esfi.org/home-safety/child-safety/',
-            'urlToImage': 'https://images.unsplash.com/photo-1591018533626-0bb5eb30fbfb?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-08-16T08:40:00Z',
-            'category': 'safety',
-        },
-        {
-            'title': 'Driveway and Garage Safety: Eliminating Blind Zone Hazards',
-            'description': 'Walking completely around vehicles before reversing, holding toddler hands in parking areas, and testing automatic garage door reversal sensors.',
-            'source': 'KidsAndCars.org',
-            'url': 'https://www.kidsandcars.org/how-kids-get-hurt/backovers',
-            'urlToImage': 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-08-11T13:20:00Z',
-            'category': 'safety',
-        },
-        {
-            'title': 'Insect Repellents for Kids: Safe DEET and Picaridin Usage',
-            'description': 'Selecting appropriate repellent concentrations, applying only to outer clothing and exposed skin, and washing off before bedtime.',
-            'source': 'AAP Environmental Health',
-            'url': 'https://www.healthychildren.org/English/safety-prevention/at-play/Pages/Insect-Repellents.aspx',
+            'title': 'Heat Stroke & Sun Protection During Philippine Dry Season',
+            'description': 'Pediatricians recommend keeping outdoor play before 9 AM or after 4 PM, dressing toddlers in breathable cotton, and avoiding sunscreen for babies under 6 months.',
+            'source': 'Inquirer.net',
+            'url': 'https://lifestyle.inquirer.net/',
             'urlToImage': 'https://images.unsplash.com/photo-1520637836862-4d197d17c93a?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-08-06T09:50:00Z',
+            'publishedAt': 'Sep 23, 2026',
+            'category': 'safety',
+        },
+        {
+            'title': 'Online Child Safety: Protecting Young Kids on Tablets and Gaming Apps',
+            'description': 'Philippine authorities and UNICEF urge parents to activate parental controls, supervise YouTube Kids use, and keep devices in shared family living areas.',
+            'source': 'Rappler',
+            'url': 'https://www.rappler.com/',
+            'urlToImage': 'https://images.unsplash.com/photo-1587240602618-4a10bb16f8b2?auto=format&fit=crop&w=800&q=80',
+            'publishedAt': 'Sep 18, 2026',
+            'category': 'safety',
+        },
+        {
+            'title': 'Tricycle, Driveway, and Street Safety: Holding Toddler Hands Near Traffic',
+            'description': 'Road safety advocates remind Filipino caregivers to keep children on the inner sidewalk away from motorcycles and tricycles, and check blind spots before reversing cars.',
+            'source': 'theAsianparent Philippines',
+            'url': 'https://ph.theasianparent.com/',
+            'urlToImage': 'https://images.unsplash.com/photo-1591018533626-0bb5eb30fbfb?auto=format&fit=crop&w=800&q=80',
+            'publishedAt': 'Sep 13, 2026',
             'category': 'safety',
         },
     ],
     'fever': [
         {
-            'title': 'Managing Childhood Fevers: Comfort Measures vs. Medication Timing',
-            'description': 'Pediatricians explain when fever is fighting infection, safe weight-based dosing for antipyretics, and key signs that warrant clinical evaluation.',
-            'source': 'AAP HealthyChildren',
-            'url': 'https://www.healthychildren.org/English/health-issues/conditions/fever/Pages/Fever-and-Your-Baby.aspx',
+            'title': 'Dengue Fever Warning Signs in Filipino Children: When to Rush to the ER',
+            'description': 'DOH and Philippine Pediatric Society alert parents to dengue danger signs—severe abdominal pain, persistent vomiting, mucosal bleeding, or sudden lethargy as fever subsides.',
+            'source': 'Department of Health (DOH)',
+            'url': 'https://doh.gov.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-10-14T07:30:00Z',
+            'publishedAt': 'Dec 06, 2026',
             'category': 'fever',
         },
         {
-            'title': 'Hydration During Fevers: Preventing Fluid Loss in Toddlers',
-            'description': 'Practical ways to offer small, frequent sips of electrolyte solutions and breastmilk to keep children hydrated while their temperature is elevated.',
-            'source': 'Children\'s Hospital Health',
-            'url': 'https://www.seattlechildrens.org/conditions/a-z/fever/',
+            'title': 'Safe Paracetamol Dosing by Weight for Infants and Toddlers in the Philippines',
+            'description': 'Philippine pediatricians stress dosing paracetamol drops or syrup by your child\'s current kilogram weight rather than age, and avoiding aspirin or unprescribed NSAIDs when dengue is possible.',
+            'source': 'Philippine Pediatric Society (PPS)',
+            'url': 'https://pps.org.ph/parents-corner/',
             'urlToImage': 'https://images.unsplash.com/photo-1584515933487-779824d29309?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-10-12T11:00:00Z',
+            'publishedAt': 'Dec 01, 2026',
             'category': 'fever',
         },
         {
-            'title': 'Febrile Seizures: Causes, Warning Signs, and Emergency First Aid',
-            'description': 'While frightening to witness, most febrile seizures cause no long-term harm. Pediatric neurologists walk through exact response steps.',
-            'source': 'National Institute of Neurological Disorders',
-            'url': 'https://www.ninds.nih.gov/health-information/disorders/febrile-seizures',
+            'title': 'Why Alcohol Rubs and Cold Baths Should Never Be Used for Childhood Fever',
+            'description': 'UP-PGH and local pediatricians debunk the common myth of rubbing alcohol or ice water sponge baths, recommending lukewarm water and light cotton clothes instead.',
+            'source': 'Smart Parenting PH',
+            'url': 'https://www.smartparenting.com.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-10-01T08:15:00Z',
+            'publishedAt': 'Nov 26, 2026',
             'category': 'fever',
         },
         {
-            'title': 'When to Call the Doctor for a Fever: Age-by-Age Guide',
-            'description': 'Specific temperature thresholds for infants under 3 months, toddlers, and older kids, plus behavioral red flags requiring pediatric care.',
-            'source': 'Mayo Clinic Pediatrics',
-            'url': 'https://www.mayoclinic.org/diseases-conditions/fever/in-depth/fever/art-20050997',
+            'title': 'Preventing Dehydration During Fever: Breastmilk, Water, and ORESOL Tips',
+            'description': 'In the humid Philippine climate, fever increases fluid loss quickly—offer frequent small sips of clean water, breastmilk, or oral rehydration solution.',
+            'source': 'WHO Philippines',
+            'url': 'https://www.who.int/philippines/health-topics',
             'urlToImage': 'https://images.unsplash.com/photo-1584515933487-779824d29309?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-23T14:40:00Z',
+            'publishedAt': 'Nov 20, 2026',
             'category': 'fever',
         },
         {
-            'title': 'Acetaminophen vs. Ibuprofen: Weight-Based Dosing Safety',
-            'description': 'Why weight is far more accurate than age when measuring antipyretic suspensions, and why alternating medications requires pediatric clearance.',
-            'source': 'HealthyChildren.org',
-            'url': 'https://www.healthychildren.org/English/safety-prevention/at-home/medication-safety/Pages/How-to-Take-a-Childs-Temperature.aspx',
+            'title': 'Febrile Seizures: What Filipino Parents Should Do and What to Avoid',
+            'description': 'Place the child gently on their side, clear nearby objects, time the episode, and never put a spoon or finger in their mouth before bringing them to the nearest clinic.',
+            'source': 'Philippine Red Cross',
+            'url': 'https://redcross.org.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-16T10:00:00Z',
+            'publishedAt': 'Nov 14, 2026',
             'category': 'fever',
         },
         {
-            'title': 'Dressing a Feverish Child: Why Bundling Up Can Be Dangerous',
-            'description': 'Pediatricians explain how excessive blankets trap radiant body heat and elevate core temperature, recommending light cotton clothing instead.',
-            'source': 'Cincinnati Children\'s Hospital',
-            'url': 'https://www.cincinnatichildrens.org/health/f/fever',
+            'title': 'When to Visit Your Barangay Health Center or Pediatrician for a Fever',
+            'description': 'Any fever of 38.0°C or higher in a baby under 3 months, or a fever lasting beyond 3 days in older toddlers, requires prompt medical evaluation for dengue, UTI, or infection.',
+            'source': 'Philstar.com',
+            'url': 'https://www.philstar.com/lifestyle/health-and-family',
             'urlToImage': 'https://images.unsplash.com/photo-1584515933487-779824d29309?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-11T12:20:00Z',
+            'publishedAt': 'Nov 07, 2026',
             'category': 'fever',
         },
         {
-            'title': 'Sponge Baths and Fever: Why Lukewarm Water is Mandatory',
-            'description': 'Never use cold water, rubbing alcohol, or ice baths, which trigger violent shivering that drives internal body temperature even higher.',
-            'source': 'Children\'s Hospital of Philadelphia',
-            'url': 'https://www.chop.edu/conditions-diseases/fever-children',
+            'title': 'Measles and Rash with Fever: Checking Immunization Status Immediately',
+            'description': 'DOH urges parents to watch for high fever paired with cough, red eyes, and spreading rash, and to consult an RHU promptly if MMR shots were missed.',
+            'source': 'Philippine News Agency (PNA)',
+            'url': 'https://www.pna.gov.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-04T09:30:00Z',
+            'publishedAt': 'Oct 30, 2026',
             'category': 'fever',
         },
         {
-            'title': 'Understanding Biphasic Fevers: When Temperatures Spike Again',
-            'description': 'Why common childhood viral illnesses often have a brief temperature respite before a second milder peak during normal immune resolution.',
-            'source': 'AAP Infectious Diseases',
-            'url': 'https://www.healthychildren.org/English/health-issues/conditions/fever/Pages/When-to-Call-the-Pediatrician.aspx',
+            'title': 'Dressing a Feverish Child in Warm Philippine Weather Without Overheating',
+            'description': 'Pediatricians explain why thick blankets and extra sweaters trap body heat; dress your child in one breathable sando or cotton shirt and keep the room gently ventilated.',
+            'source': 'theAsianparent Philippines',
+            'url': 'https://ph.theasianparent.com/',
             'urlToImage': 'https://images.unsplash.com/photo-1584515933487-779824d29309?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-08-26T15:15:00Z',
+            'publishedAt': 'Oct 22, 2026',
             'category': 'fever',
         },
     ],
     'cough': [
         {
-            'title': 'Cough Care for Little Lungs: Cool Mist, Hydration & Honey Guidance',
-            'description': 'Why over-the-counter cough syrups are discouraged for young kids, and how natural honey (for age 1+) and elevation provide gentle relief.',
-            'source': 'American Academy of Pediatrics',
-            'url': 'https://www.healthychildren.org/English/health-issues/conditions/chest-lungs/Pages/Coughs-and-Colds-Medicines-or-Home-Remedies.aspx',
+            'title': 'Pertussis (Ubong Dalahit) Alert: Protecting Infants Through Pentavalent Vaccines',
+            'description': 'DOH and UNICEF Philippines urge parents to watch for severe coughing fits with a whooping sound or post-cough vomiting and ensure babies receive timely routine vaccines.',
+            'source': 'Department of Health (DOH)',
+            'url': 'https://doh.gov.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1576765608535-5f04d1e3f289?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-10-13T14:00:00Z',
+            'publishedAt': 'Dec 05, 2026',
             'category': 'cough',
         },
         {
-            'title': 'Barking Cough or Stridor: Recognizing Croup in Young Children',
-            'description': 'Learn the distinction between routine viral coughs and croup, plus how cool night air or bathroom steam can soothe sudden nocturnal episodes.',
-            'source': 'Mayo Clinic Pediatrics',
-            'url': 'https://www.mayoclinic.org/diseases-conditions/croup/symptoms-causes/syc-20350348',
+            'title': 'Pneumonia Red Flags in Young Children: Fast Breathing and Chest Indrawing',
+            'description': 'Under DOH IMCI guidelines, rapid breathing, lower chest wall pulling inward, or bluish lips signal urgent respiratory distress requiring immediate hospital care.',
+            'source': 'WHO Philippines',
+            'url': 'https://www.who.int/philippines/health-topics',
             'urlToImage': 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-10-10T09:30:00Z',
+            'publishedAt': 'Nov 29, 2026',
             'category': 'cough',
         },
         {
-            'title': 'Nighttime Cough Relief: Elevation and Ultrasonic Humidifiers',
-            'description': 'How cool-mist humidification soothes swollen bronchial tissues and prevents dry airway spasms during sleep without medication.',
-            'source': 'Children\'s National Hospital',
-            'url': 'https://childrensnational.org/visit/conditions-and-treatments/airway-lungs/cough',
+            'title': 'Safe Cough Relief for Toddlers: Fluids, Honey (1+ Year), and Avoiding Unprescribed Syrups',
+            'description': 'Philippine pediatricians discourage over-the-counter cough suppressants for young children, advising warm fluids and natural honey only for children aged 12 months and older.',
+            'source': 'Philippine Pediatric Society (PPS)',
+            'url': 'https://pps.org.ph/parents-corner/',
             'urlToImage': 'https://images.unsplash.com/photo-1576765608535-5f04d1e3f289?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-27T15:10:00Z',
+            'publishedAt': 'Nov 22, 2026',
             'category': 'cough',
         },
         {
-            'title': 'Wheezing and Bronchiolitis: When Cough Signals Airway Restriction',
-            'description': 'Understanding RSV and bronchiolitis in toddlers, monitoring respiratory rates, and recognizing when inhaler therapy or oxygen is needed.',
-            'source': 'CDC Respiratory Viruses',
-            'url': 'https://www.cdc.gov/rsv/infants-young-children/index.html',
+            'title': 'Protecting Kids\' Lungs from Smoke, Katol, and Traffic Pollution in Metro Areas',
+            'description': 'Philippine pulmonologists warn that mosquito coils (katol), secondhand cigarette smoke, and outdoor burning trigger prolonged pediatric coughing and asthma flare-ups.',
+            'source': 'Inquirer.net',
+            'url': 'https://lifestyle.inquirer.net/',
             'urlToImage': 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-20T11:45:00Z',
+            'publishedAt': 'Nov 15, 2026',
             'category': 'cough',
         },
         {
-            'title': 'Post-Viral Lingering Cough: Expected Recovery Timelines',
-            'description': 'Why a sensitive airway cough can persist for 3 to 4 weeks after an infection has cleared, and how to tell if it has turned into pneumonia.',
-            'source': 'American Lung Association',
-            'url': 'https://www.lung.org/lung-health-diseases/lung-disease-lookup/coughs/coughs-in-children',
+            'title': 'Wheezing and Childhood Asthma: Recognizing Triggers During Amihan Season',
+            'description': 'Cooler Amihan winds and indoor dust mites can trigger nighttime wheezing; learn when a pediatrician-prescribed nebulizer or spacer inhaler is needed.',
+            'source': 'Philstar.com',
+            'url': 'https://www.philstar.com/lifestyle/health-and-family',
             'urlToImage': 'https://images.unsplash.com/photo-1576765608535-5f04d1e3f289?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-15T09:00:00Z',
+            'publishedAt': 'Nov 09, 2026',
             'category': 'cough',
         },
         {
-            'title': 'Recognizing Respiratory Distress: Retractions and Nasal Flaring',
-            'description': 'A visual guide for parents on identifying work of breathing: belly breathing, sternal retractions, and grunting that require urgent care.',
-            'source': 'Seattle Children\'s Emergency Care',
-            'url': 'https://www.seattlechildrens.org/conditions/a-z/breathing-difficulty/',
+            'title': 'Barking Cough at Night: Recognizing Croup and Soothing Swollen Airways',
+            'description': 'Pediatricians explain how to spot a seal-like barking cough or stridor and when sudden noisy breathing at rest warrants an urgent clinic or ER visit.',
+            'source': 'Smart Parenting PH',
+            'url': 'https://www.smartparenting.com.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-07T13:30:00Z',
+            'publishedAt': 'Nov 02, 2026',
             'category': 'cough',
         },
         {
-            'title': 'Allergy Cough vs. Viral Infection: Differentiating Triggers',
-            'description': 'Clear mucus, itchy watery eyes, and lack of fever often point toward seasonal allergens or pet dander rather than contagious viral colds.',
-            'source': 'American College of Allergy, Asthma & Immunology',
-            'url': 'https://acaai.org/allergies/allergic-conditions/cough/',
+            'title': 'Lagundi and Herbal Remedies: Checking Age Limits With Your Pediatrician',
+            'description': 'While DOH-endorsed lagundi is widely used in the Philippines, doctors remind parents never to give herbal syrups to infants or toddlers under 2 years without medical advice.',
+            'source': 'Manila Bulletin',
+            'url': 'https://mb.com.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1576765608535-5f04d1e3f289?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-08-31T11:00:00Z',
+            'publishedAt': 'Oct 25, 2026',
             'category': 'cough',
         },
         {
-            'title': 'Hydration Strategies to Thin Viscous Airway Mucus Naturally',
-            'description': 'Warm clear broths, diluted apple juice, and breastmilk lubricate the posterior pharynx and naturally loosen thick mucus plugs in small airways.',
-            'source': 'HealthyChildren.org',
-            'url': 'https://www.healthychildren.org/English/health-issues/conditions/chest-lungs/Pages/Caring-for-Your-Childs-Cold-or-Flu.aspx',
+            'title': 'Warm Tinola Broth and Breastmilk: Thinning Thick Mucus Naturally',
+            'description': 'Adequate hydration keeps airway secretions loose so toddlers can clear phlegm more comfortably while recovering from viral respiratory infections.',
+            'source': 'theAsianparent Philippines',
+            'url': 'https://ph.theasianparent.com/',
             'urlToImage': 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-08-21T14:10:00Z',
+            'publishedAt': 'Oct 17, 2026',
             'category': 'cough',
         },
     ],
     'colds': [
         {
-            'title': 'Clearing Stuffy Toddler Noses: Saline Sprays and Gentle Suction',
-            'description': 'How to safely thin mucus with sterile saline drops before feeding and sleeping to improve breathing and promote restful recovery.',
-            'source': 'HealthyChildren.org',
-            'url': 'https://www.healthychildren.org/English/health-issues/conditions/ear-nose-throat/Pages/Children-and-Colds.aspx',
+            'title': 'Rainy Season and Amihan Colds: Keeping Filipino Kids Comfortable and Safe',
+            'description': 'DOH notes seasonal spikes in flu-like illnesses during Habagat rains and cool Amihan months—here is how supportive home care helps children recover smoothly.',
+            'source': 'Department of Health (DOH)',
+            'url': 'https://doh.gov.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1584515933487-779824d29309?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-10-14T10:00:00Z',
+            'publishedAt': 'Dec 06, 2026',
             'category': 'colds',
         },
         {
-            'title': 'Understanding Viral Cold Duration: What Is Normal for Toddlers?',
-            'description': 'Most common cold symptoms peak on days 3–5 and resolve in 10–14 days. Here is what pediatricians look for to rule out secondary ear infections.',
-            'source': 'CDC Pediatric Health',
-            'url': 'https://www.cdc.gov/antibiotic-use/common-cold.html',
+            'title': 'Saline Drops and Gentle Nasal Suction: Clearing Stuffy Infant Noses Safely',
+            'description': 'Philippine pediatricians show how 1–2 drops of sterile saline solution before breastfeeding and bedtime loosen nasal mucus without irritating delicate tissues.',
+            'source': 'Philippine Pediatric Society (PPS)',
+            'url': 'https://pps.org.ph/parents-corner/',
             'urlToImage': 'https://images.unsplash.com/photo-1576765608535-5f04d1e3f289?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-10-11T08:45:00Z',
+            'publishedAt': 'Nov 30, 2026',
             'category': 'colds',
         },
         {
-            'title': 'Ear Infection Signs After a Cold: When to Check With an ENT',
-            'description': 'Ear tugging, irritability while lying flat, and renewed fever after cold symptoms improve can indicate acute otitis media.',
-            'source': 'AAP Ear Health',
-            'url': 'https://www.healthychildren.org/English/health-issues/conditions/ear-nose-throat/Pages/Middle-Ear-Infections.aspx',
+            'title': 'Why Antibiotics Do Not Cure Viral Colds in Children, DOH Reminds Parents',
+            'description': 'DOH warns against buying leftover or unprescribed antibiotics at local pharmacies for routine runny noses, which are usually viral and resolve within 7 to 10 days.',
+            'source': 'Philippine News Agency (PNA)',
+            'url': 'https://www.pna.gov.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1584515933487-779824d29309?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-28T16:15:00Z',
+            'publishedAt': 'Nov 23, 2026',
             'category': 'colds',
         },
         {
-            'title': 'Soothing Sore Throats: Warm Broths, Fruit Popsicles and Hydration',
-            'description': 'Simple cold and warm soothing therapies that numb irritated pharyngeal tissues and maintain fluid intake during upper viral infections.',
-            'source': 'Mayo Clinic Health',
-            'url': 'https://www.mayoclinic.org/diseases-conditions/sore-throat/diagnosis-treatment/drc-20351640',
+            'title': 'Soothing Sore Throats and Congestion With Warm Sopas and Calamansi Water',
+            'description': 'Warm clear broths, soft fruits, and frequent fluids soothe scratchy throats and prevent dehydration while a toddler\'s immune system clears a common cold.',
+            'source': 'Smart Parenting PH',
+            'url': 'https://www.smartparenting.com.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1505751172876-fa1923c5c528?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-22T10:30:00Z',
+            'publishedAt': 'Nov 16, 2026',
             'category': 'colds',
         },
         {
-            'title': 'Preventing Secondary Infections: Hand Hygiene for Littles',
-            'description': 'Fun games and song routines that make handwashing effective and enjoyable, reducing the spread of rhinovirus in home environments.',
-            'source': 'World Health Organization',
-            'url': 'https://www.who.int/campaigns/world-hand-hygiene-day',
+            'title': 'Handwashing Habits at Home and Daycare: Stopping Cold Viruses Early',
+            'description': 'UNICEF Philippines and DepEd highlight 20-second soap-and-water handwashing routines to curb respiratory infections among preschoolers and siblings.',
+            'source': 'UNICEF Philippines',
+            'url': 'https://www.unicef.org/philippines/',
             'urlToImage': 'https://images.unsplash.com/photo-1576765608535-5f04d1e3f289?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-17T14:00:00Z',
+            'publishedAt': 'Nov 08, 2026',
             'category': 'colds',
         },
         {
-            'title': 'Sleep Strategies for Congested Toddlers: Positioning and Vapor',
-            'description': 'Why slight head elevation and pre-bed warm steam baths help congested toddlers breathe comfortably through their noses at night.',
-            'source': 'Sleep Foundation Pediatrics',
-            'url': 'https://www.sleepfoundation.org/baby-sleep/sick-baby-sleep',
+            'title': 'Ear Infection Signs After a Cold: When to Have Your Child Checked',
+            'description': 'Ear tugging, unusual crying when lying flat, or a new fever days after a cold begins may point to a middle ear infection that needs pediatric assessment.',
+            'source': 'Philstar.com',
+            'url': 'https://www.philstar.com/lifestyle/health-and-family',
             'urlToImage': 'https://images.unsplash.com/photo-1584515933487-779824d29309?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-09T08:00:00Z',
+            'publishedAt': 'Oct 31, 2026',
             'category': 'colds',
         },
         {
-            'title': 'Nasal Bulb vs. Electric Nasal Aspirator: Safe Suctioning Limits',
-            'description': 'How over-suctioning can inflame sensitive nasal mucosa, and why capping suction sessions at three times daily protects nasal tissues.',
-            'source': 'AAP Ear, Nose & Throat Guidelines',
-            'url': 'https://www.healthychildren.org/English/health-issues/conditions/ear-nose-throat/Pages/default.aspx',
+            'title': 'Helping Congested Babies Sleep: Gentle Steam and Safe Aircon Temperatures',
+            'description': 'Keep airconditioning at a comfortable 24–26°C, clean electric fan blades regularly, and avoid pointing cold drafts directly at a congested child\'s face.',
+            'source': 'theAsianparent Philippines',
+            'url': 'https://ph.theasianparent.com/',
             'urlToImage': 'https://images.unsplash.com/photo-1584515933487-779824d29309?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-08-29T12:00:00Z',
+            'publishedAt': 'Oct 23, 2026',
             'category': 'colds',
         },
         {
-            'title': 'Protecting Chapped Lips and Noses During Winter Viral Colds',
-            'description': 'Applying a thin film of pure medical-grade petroleum jelly or breastmilk around irritated nostrils prevents painful excoriation.',
-            'source': 'Pediatric Dermatology Review',
-            'url': 'https://www.healthychildren.org/English/health-issues/conditions/skin/Pages/default.aspx',
+            'title': 'Flu Vaccination for Kids: Preparing Before Peak Rainy-Season Illnesses',
+            'description': 'Philippine Pediatric Society guidelines recommend annual influenza vaccination for children 6 months and older to reduce severe flu complications.',
+            'source': 'GMA News',
+            'url': 'https://www.gmanetwork.com/news/',
             'urlToImage': 'https://images.unsplash.com/photo-1576765608535-5f04d1e3f289?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-08-18T16:20:00Z',
+            'publishedAt': 'Oct 15, 2026',
             'category': 'colds',
         },
     ],
     'diarrhea': [
         {
-            'title': 'Oral Rehydration Therapy: Keeping Toddlers Hydrated During Stomach Bugs',
-            'description': 'How balanced oral electrolyte solution restores essential sodium and potassium safely during acute bouts of childhood gastroenteritis.',
-            'source': 'World Health Organization (WHO)',
-            'url': 'https://www.healthychildren.org/English/health-issues/conditions/abdominal/Pages/Diarrhea.aspx',
+            'title': 'ORESOL & Zinc Supplementation: DOH Protocol for Childhood Diarrhea',
+            'description': 'DOH and WHO Philippines advise giving low-osmolarity Oral Rehydration Salts (ORESOL)—available free at Barangay Health Centers—plus zinc drops as prescribed to prevent severe dehydration.',
+            'source': 'Department of Health (DOH)',
+            'url': 'https://doh.gov.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1505751172876-fa1923c5c528?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-10-13T16:00:00Z',
+            'publishedAt': 'Dec 05, 2026',
             'category': 'diarrhea',
         },
         {
-            'title': 'Dietary Guidance for Tummy Recovery: Continuation of Normal Feeding',
-            'description': 'Why modern pediatric medicine recommends returning promptly to age-appropriate nutritious foods rather than prolonged restrictive diets.',
-            'source': 'Mayo Clinic Health',
-            'url': 'https://www.mayoclinic.org/diseases-conditions/viral-gastroenteritis/diagnosis-treatment/drc-20378852',
+            'title': 'What to Feed a Toddler With Diarrhea: Lugaw, Saba Banana, and Breastmilk',
+            'description': 'Philippine pediatricians emphasize continuing breastfeeding and small, soft meals like lugaw, mashed saging na saba, and kamote rather than starving the stomach.',
+            'source': 'Philippine Pediatric Society (PPS)',
+            'url': 'https://pps.org.ph/parents-corner/',
             'urlToImage': 'https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-10-09T13:10:00Z',
+            'publishedAt': 'Nov 28, 2026',
             'category': 'diarrhea',
         },
         {
-            'title': 'Rotavirus and Norovirus in Toddlers: Containment and Disinfection',
-            'description': 'Effective cleaning protocols with chlorine bleach dilution, hand hygiene, and food safety measures to prevent household transmission.',
-            'source': 'CDC Viral Gastroenteritis',
-            'url': 'https://www.cdc.gov/norovirus/index.html',
+            'title': 'Safe Water After Heavy Rains: Boiling Drinking Water to Prevent Stomach Bugs',
+            'description': 'During Philippine monsoon floods, DOH reminds households to boil tap water for at least two minutes or use verified safe water before mixing infant milk or ORESOL.',
+            'source': 'WHO Philippines',
+            'url': 'https://www.who.int/philippines/news',
             'urlToImage': 'https://images.unsplash.com/photo-1505751172876-fa1923c5c528?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-26T12:00:00Z',
+            'publishedAt': 'Nov 21, 2026',
             'category': 'diarrhea',
         },
         {
-            'title': 'Recognizing Severe Dehydration: Tears, Diapers, and Fontanelle',
-            'description': 'Clinical markers of dehydration in young children: lack of tears when crying, fewer than 3 wet diapers in 24 hours, and lethargy.',
-            'source': 'AAP Pediatric Emergency Guidance',
-            'url': 'https://www.healthychildren.org/English/health-issues/injuries-emergencies/Pages/Dehydration.aspx',
+            'title': 'Dehydration Red Flags in Infants: Dry Crying, Sunken Eyes, and Few Wet Diapers',
+            'description': 'Learn the clinical signs of moderate to severe dehydration—sunken fontanelle (bumbunan), dry mouth, no tears, and extreme drowsiness—that require urgent hospital fluids.',
+            'source': 'UNICEF Philippines',
+            'url': 'https://www.unicef.org/philippines/',
             'urlToImage': 'https://images.unsplash.com/photo-1505751172876-fa1923c5c528?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-18T10:15:00Z',
+            'publishedAt': 'Nov 14, 2026',
             'category': 'diarrhea',
         },
         {
-            'title': 'Probiotics During Diarrhea: Shortening the Duration of Symptoms',
-            'description': 'Clinical trials demonstrate specific strains like Lactobacillus rhamnosus GG can reduce viral diarrhea duration by up to 24 hours.',
-            'source': 'European Society for Paediatric Gastroenterology (ESPGHAN)',
-            'url': 'https://www.espghan.org/guidelines',
+            'title': 'Why Anti-Diarrheal Drugs Like Loperamide Are Unsafe for Young Children',
+            'description': 'Filipino pediatricians caution parents never to give adult anti-diarrheal capsules to toddlers, as slowing gut movement can trap harmful bacteria and cause serious complications.',
+            'source': 'Smart Parenting PH',
+            'url': 'https://www.smartparenting.com.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-12T15:30:00Z',
+            'publishedAt': 'Nov 06, 2026',
             'category': 'diarrhea',
         },
         {
-            'title': 'When Diarrhea Requires Stool Testing: Warning Signs to Watch For',
-            'description': 'Blood or mucus in stools, persistent high fever, or symptoms lasting over 7 days warrant microbiological testing and pediatric review.',
-            'source': 'Johns Hopkins Medicine',
-            'url': 'https://www.hopkinsmedicine.org/health/conditions-and-diseases/diarrhea-in-children',
+            'title': 'Am (Rice Water) vs. ORESOL: What Pediatricians Recommend for Rehydration',
+            'description': 'While traditional rice water provides fluids, it lacks the exact sodium-glucose balance of ORESOL packets needed to replace lost electrolytes safely.',
+            'source': 'theAsianparent Philippines',
+            'url': 'https://ph.theasianparent.com/',
             'urlToImage': 'https://images.unsplash.com/photo-1505751172876-fa1923c5c528?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-09-06T09:40:00Z',
+            'publishedAt': 'Oct 29, 2026',
             'category': 'diarrhea',
         },
         {
-            'title': 'Diaper Rash Care During Diarrhea: Thick Barrier Protection',
-            'description': 'Frequent diaper changes, rinsing with plain warm water instead of wipes, and thick zinc oxide paste application prevent acid burns.',
-            'source': 'HealthyChildren.org',
-            'url': 'https://www.healthychildren.org/English/ages-stages/baby/diapers-clothing/Pages/Diaper-Rash.aspx',
+            'title': 'When Diarrhea Needs Urgent Lab Tests: Blood in Stool or Persistent Vomiting',
+            'description': 'Bloody or mucus-filled stools, high fever, or inability to keep fluids down may indicate bacterial gastroenteritis or amoebiasis needing prompt clinical care.',
+            'source': 'Manila Bulletin',
+            'url': 'https://mb.com.ph/',
             'urlToImage': 'https://images.unsplash.com/photo-1505751172876-fa1923c5c528?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-08-27T13:00:00Z',
+            'publishedAt': 'Oct 20, 2026',
             'category': 'diarrhea',
         },
         {
-            'title': 'Why Anti-Diarrheal Medications Are Strictly Avoided in Children',
-            'description': 'Pediatricians explain how medications like loperamide paralyze intestinal motility and can lead to toxic megacolon in young children.',
-            'source': 'AAP Pediatric Pharmacology',
-            'url': 'https://www.healthychildren.org/English/health-issues/conditions/abdominal/Pages/Diarrhea.aspx',
+            'title': 'Preventing Diaper Rash During Stomach Flu: Gentle Washing and Zinc Oxide Cream',
+            'description': 'Rinse your baby\'s skin with lukewarm water after frequent loose stools, pat dry with a soft cotton lampin, and apply a protective zinc oxide barrier.',
+            'source': 'Philstar.com',
+            'url': 'https://www.philstar.com/lifestyle/health-and-family',
             'urlToImage': 'https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=800&q=80',
-            'publishedAt': '2026-08-14T10:45:00Z',
+            'publishedAt': 'Oct 12, 2026',
             'category': 'diarrhea',
         },
     ],
@@ -824,6 +831,46 @@ CURATED_FALLBACK_ARTICLES = {
 _NEWS_CACHE = {}
 CACHE_TTL_SECONDS = 1800  # 30 minutes
 
+# Keywords used to verify live Philippine news articles are genuinely pediatric/parenting/health-related
+_TOPIC_RELEVANCE_KEYWORDS = {
+    'nutrition': (
+        'nutrition', 'malnutrition', 'stunting', 'breastfeeding', 'feeding', 'infant',
+        'toddler', 'child', 'children', 'kids', 'pinggang pinoy', 'diet', 'vitamin',
+        'food', 'milk', 'meal', 'first 1,000 days', 'nnc', 'fnri', 'doh', 'unicef',
+    ),
+    'parenting': (
+        'parent', 'parenting', 'child', 'children', 'kids', 'toddler', 'baby',
+        'infant', 'preschool', 'daycare', 'eccd', 'breastfeeding', 'discipline',
+        'family', 'immunization', 'pediatric', 'early childhood', 'development',
+    ),
+    'safety': (
+        'child safety', 'car seat', 'babyproof', 'drowning', 'poison', 'vaccine',
+        'immunization', 'dengue', 'children', 'child', 'infant', 'toddler', 'kids',
+        'safety', 'fire', 'first aid', 'red cross', 'doh', 'pediatric', 'rabies',
+    ),
+    'fever': (
+        'fever', 'dengue', 'paracetamol', 'measles', 'temperature', 'pediatric',
+        'child', 'children', 'infant', 'toddler', 'doh', 'seizure', 'hydration',
+    ),
+    'cough': (
+        'cough', 'pertussis', 'pneumonia', 'asthma', 'respiratory', 'wheezing',
+        'lungs', 'pediatric', 'child', 'children', 'infant', 'toddler', 'doh',
+    ),
+    'colds': (
+        'cold', 'colds', 'flu', 'influenza', 'runny nose', 'respiratory', 'saline',
+        'pediatric', 'child', 'children', 'infant', 'toddler', 'doh', 'virus',
+    ),
+    'diarrhea': (
+        'diarrhea', 'gastroenteritis', 'dehydration', 'oresol', 'rehydration',
+        'rotavirus', 'cholera', 'stomach', 'pediatric', 'child', 'children', 'doh',
+    ),
+}
+_GENERAL_PEDIATRIC_KEYWORDS = (
+    'child', 'children', 'kids', 'toddler', 'infant', 'baby', 'pediatric',
+    'parent', 'parenting', 'breastfeeding', 'nutrition', 'dengue', 'pertussis',
+    'measles', 'diarrhea', 'immunization', 'vaccin', 'doh', 'unicef',
+)
+
 
 def _get_api_key():
     return os.environ.get('NEWS_API_KEY', '').strip()
@@ -832,24 +879,72 @@ def _get_api_key():
 def _get_topic_query(topic):
     topic = (topic or 'nutrition').lower()
     mapping = {
-        'parenting': '("parenting tips" OR "child development" OR "positive parenting" OR "preschool parenting")',
-        'nutrition': '("pediatric nutrition" OR "toddler healthy eating" OR "child diet" OR "infant feeding")',
-        'safety': '("child safety tips" OR "babyproofing home" OR "pediatric injury prevention" OR "car seat safety")',
-        'fever': '("child fever care" OR "pediatric fever management" OR "toddler temperature recovery")',
-        'cough': '("pediatric cough relief" OR "toddler cough remedies" OR "child respiratory care")',
-        'colds': '("toddler common cold" OR "child cold recovery" OR "pediatric runny nose congestion")',
-        'diarrhea': '("child diarrhea hydration" OR "pediatric dehydration prevention" OR "toddler stomach bug")',
-        'ailment': '("pediatric fever care" OR "toddler cold relief" OR "child hydration recovery")',
-        'all': '("pediatric health" OR "healthy parenting tips" OR "child nutrition safety")',
+        'parenting': '(parenting OR "early childhood" OR "child development" OR breastfeeding OR daycare OR preschool) AND (Philippines OR Filipino OR DOH OR UNICEF)',
+        'nutrition': '("child nutrition" OR stunting OR malnutrition OR breastfeeding OR "Pinggang Pinoy" OR "complementary feeding") AND (Philippines OR Filipino OR DOH OR NNC)',
+        'safety': '("child safety" OR "car seat" OR "online child safety" OR immunization OR dengue OR "first aid") AND (Philippines OR Filipino OR DOH)',
+        'fever': '(dengue OR "child fever" OR measles OR paracetamol OR pediatric) AND (Philippines OR Filipino OR DOH)',
+        'cough': '(pertussis OR pneumonia OR "child cough" OR asthma OR respiratory) AND (Philippines OR Filipino OR DOH)',
+        'colds': '(influenza OR "flu-like" OR "common cold" OR respiratory) AND (Philippines OR Filipino OR DOH)',
+        'diarrhea': '(diarrhea OR gastroenteritis OR dehydration OR cholera OR rotavirus) AND (Philippines OR Filipino OR DOH)',
+        'ailment': '(dengue OR pertussis OR pneumonia OR diarrhea OR influenza) AND (Philippines OR Filipino OR DOH)',
+        'all': '("child health" OR "child nutrition" OR parenting OR immunization OR dengue) AND (Philippines OR Filipino OR DOH)',
     }
     return mapping.get(topic, mapping['all'])
 
 
+def _is_relevant_article(title, description, topic_key):
+    """Ensure live articles from Philippine domains are genuinely relevant to pediatric/parenting topics."""
+    text = f"{title or ''} {description or ''}".lower()
+    if not any(kw in text for kw in _GENERAL_PEDIATRIC_KEYWORDS):
+        return False
+    topic_kws = _TOPIC_RELEVANCE_KEYWORDS.get(topic_key)
+    if topic_kws and not any(kw in text for kw in topic_kws):
+        return False
+    return True
+
+
+def _build_fallback_pool(topic_key, limit):
+    if topic_key == 'all':
+        nutr = CURATED_FALLBACK_ARTICLES.get('nutrition', [])
+        par = CURATED_FALLBACK_ARTICLES.get('parenting', [])
+        saf = CURATED_FALLBACK_ARTICLES.get('safety', [])
+        interleaved = []
+        max_len = max(len(nutr), len(par), len(saf))
+        for idx in range(max_len):
+            if idx < len(nutr):
+                interleaved.append(nutr[idx])
+            if idx < len(par):
+                interleaved.append(par[idx])
+            if idx < len(saf):
+                interleaved.append(saf[idx])
+        return interleaved
+    if topic_key in ('fever', 'cough', 'colds', 'diarrhea', 'ailment'):
+        if topic_key in CURATED_FALLBACK_ARTICLES:
+            pool = list(CURATED_FALLBACK_ARTICLES[topic_key])
+            for other in ('fever', 'colds', 'cough', 'diarrhea'):
+                if other != topic_key:
+                    pool.extend(CURATED_FALLBACK_ARTICLES.get(other, []))
+            return pool
+        return (
+            CURATED_FALLBACK_ARTICLES.get('fever', []) +
+            CURATED_FALLBACK_ARTICLES.get('colds', []) +
+            CURATED_FALLBACK_ARTICLES.get('cough', []) +
+            CURATED_FALLBACK_ARTICLES.get('diarrhea', [])
+        )
+    pool = list(CURATED_FALLBACK_ARTICLES.get(topic_key, []))
+    if len(pool) < limit:
+        for other in ('nutrition', 'parenting', 'safety'):
+            if other != topic_key:
+                pool.extend(CURATED_FALLBACK_ARTICLES.get(other, []))
+    return pool
+
+
 def fetch_news_articles(topic='nutrition', limit=6, auto_refresh=False, exclude_titles=None):
     """
-    Fetch articles for a topic using NewsAPI with in-memory caching and
-    curated fallbacks if offline or rate-limited.
-    Supports auto_refresh and exclude_titles to guarantee genuinely new articles
+    Fetch Philippine-based pediatric & parenting articles using NewsAPI (filtered to
+    Philippine news domains and pediatric relevance) with rich curated Philippine
+    fallbacks to fill or replace results if offline, rate-limited, or sparse.
+    Supports auto_refresh and exclude_titles to guarantee genuinely fresh articles
     on each timer trigger or tab switch.
     """
     topic_key = (topic or 'all').lower()
@@ -872,6 +967,7 @@ def fetch_news_articles(topic='nutrition', limit=6, auto_refresh=False, exclude_
 
     api_key = _get_api_key()
     articles = []
+    seen_titles = set(exclude_set)
 
     if api_key:
         try:
@@ -879,6 +975,7 @@ def fetch_news_articles(topic='nutrition', limit=6, auto_refresh=False, exclude_
             url = 'https://newsapi.org/v2/everything'
             params = {
                 'q': query,
+                'domains': PH_NEWS_DOMAINS,
                 'apiKey': api_key,
                 'pageSize': max(limit * 3, 30),
                 'language': 'en',
@@ -893,14 +990,17 @@ def fetch_news_articles(topic='nutrition', limit=6, auto_refresh=False, exclude_
                     desc = (item.get('description') or '').strip()
                     if not title or title == '[Removed]' or desc == '[Removed]':
                         continue
-                    if title.lower() in exclude_set:
+                    title_norm = title.lower()
+                    if title_norm in seen_titles:
                         continue
-                    
+                    if not _is_relevant_article(title, desc, topic_key):
+                        continue
+
                     img = item.get('urlToImage')
                     if not img or not img.startswith('http'):
                         img = FALLBACK_IMAGES.get(topic_key, FALLBACK_IMAGES['general'])
 
-                    source_name = item.get('source', {}).get('name') or 'Pediatric News'
+                    source_name = item.get('source', {}).get('name') or 'Philippine Pediatric News'
                     published_raw = item.get('publishedAt') or ''
                     pub_formatted = 'Recently'
                     if published_raw:
@@ -910,6 +1010,7 @@ def fetch_news_articles(topic='nutrition', limit=6, auto_refresh=False, exclude_
                         except Exception:
                             pub_formatted = published_raw[:10]
 
+                    seen_titles.add(title_norm)
                     articles.append({
                         'title': title,
                         'description': desc,
@@ -927,59 +1028,33 @@ def fetch_news_articles(topic='nutrition', limit=6, auto_refresh=False, exclude_
         except Exception as e:
             logger.warning(f"Error fetching from NewsAPI: {e}")
 
-    # Fallback to curated articles if API returned empty or failed
-    if not articles:
-        # Build comprehensive pool for the topic
-        if topic_key == 'all':
-            fallback_pool = (
-                CURATED_FALLBACK_ARTICLES.get('nutrition', []) +
-                CURATED_FALLBACK_ARTICLES.get('parenting', []) +
-                CURATED_FALLBACK_ARTICLES.get('safety', [])
-            )
-        elif topic_key in ('fever', 'cough', 'colds', 'diarrhea', 'ailment'):
-            if topic_key in CURATED_FALLBACK_ARTICLES:
-                fallback_pool = list(CURATED_FALLBACK_ARTICLES[topic_key])
-                for other in ('fever', 'colds', 'cough', 'diarrhea'):
-                    if other != topic_key:
-                        fallback_pool.extend(CURATED_FALLBACK_ARTICLES.get(other, []))
-            else:
-                fallback_pool = (
-                    CURATED_FALLBACK_ARTICLES.get('fever', []) +
-                    CURATED_FALLBACK_ARTICLES.get('colds', []) +
-                    CURATED_FALLBACK_ARTICLES.get('cough', []) +
-                    CURATED_FALLBACK_ARTICLES.get('diarrhea', [])
-                )
-        else:
-            fallback_pool = list(CURATED_FALLBACK_ARTICLES.get(topic_key, []))
-            if len(fallback_pool) < limit:
-                for other in ('nutrition', 'parenting', 'safety'):
-                    if other != topic_key:
-                        fallback_pool.extend(CURATED_FALLBACK_ARTICLES.get(other, []))
+    # Pad or fallback to curated Philippine articles so we consistently return up to `limit` items
+    if len(articles) < limit:
+        needed = limit - len(articles)
+        fallback_pool = _build_fallback_pool(topic_key, limit)
 
-        # Filter out excluded titles if any
-        if exclude_set:
-            fresh_candidates = [
-                a for a in fallback_pool
-                if (a.get('title') or '').strip().lower() not in exclude_set
-            ]
-            if len(fresh_candidates) >= limit:
-                articles = fresh_candidates[:limit]
-            else:
-                # If fresh pool exhausted, take all fresh candidates plus remaining items from pool
-                seen_titles = {(a.get('title') or '').strip().lower() for a in fresh_candidates}
-                remaining = [
-                    a for a in fallback_pool
-                    if (a.get('title') or '').strip().lower() not in seen_titles
-                ]
-                articles = (fresh_candidates + remaining)[:limit]
-        elif auto_refresh:
-            # If auto-refresh without explicit exclusions, shuffle or rotate
+        if auto_refresh and not exclude_set:
             shuffled = list(fallback_pool)
-            random.seed(int(time.time() // 60))  # Consistent within the minute, changes each minute
+            random.seed(int(time.time() // 60))
             random.shuffle(shuffled)
-            articles = shuffled[:limit]
+            candidates = shuffled
         else:
-            articles = list(fallback_pool)[:limit]
+            candidates = fallback_pool
+
+        fresh_candidates = [
+            a for a in candidates
+            if (a.get('title') or '').strip().lower() not in seen_titles
+        ]
+        if len(fresh_candidates) >= needed:
+            articles.extend(fresh_candidates[:needed])
+        else:
+            articles.extend(fresh_candidates)
+            used_titles = {(a.get('title') or '').strip().lower() for a in articles}
+            remaining = [
+                a for a in fallback_pool
+                if (a.get('title') or '').strip().lower() not in used_titles
+            ]
+            articles.extend(remaining[:limit - len(articles)])
 
     if not auto_refresh and not exclude_set:
         _NEWS_CACHE[cache_key] = (now, articles)
@@ -989,141 +1064,10 @@ def fetch_news_articles(topic='nutrition', limit=6, auto_refresh=False, exclude_
 
 def determine_recommendation_context(child, user, session_topic=None):
     """
-    Evaluates context priority:
-    Priority 1 (Active Symptoms): Ailments logged in the last 72 hours
-    Priority 2 (Parent Interest): Parent's module browsing / learning history
-    Priority 3 (Baseline Default): Curated pediatric nutrition & safety
+    Backwards-compatible context helper backed by the Safety-Gated Multi-Factor
+    Weighted Scoring recommendation engine.
     """
-    from models import FeverReading, RespiratoryEpisode, DiarrheaEpisode, ModuleProgress
+    from services.recommendation_engine import recommend_for_child
 
-    now = datetime.utcnow()
-    window_start = now - timedelta(hours=72)
-
-    # 1. Check Priority 1: Active symptoms logged in last 72h
-    recent_fever = FeverReading.query.filter(
-        FeverReading.child_id == child.id,
-        FeverReading.recorded_at >= window_start
-    ).order_by(FeverReading.recorded_at.desc(), FeverReading.id.desc()).first()
-
-    recent_resp = RespiratoryEpisode.query.filter(
-        RespiratoryEpisode.child_id == child.id,
-        RespiratoryEpisode.recorded_at >= window_start
-    ).order_by(RespiratoryEpisode.recorded_at.desc(), RespiratoryEpisode.id.desc()).first()
-
-    recent_diarr = DiarrheaEpisode.query.filter(
-        DiarrheaEpisode.child_id == child.id,
-        DiarrheaEpisode.recorded_at >= window_start
-    ).order_by(DiarrheaEpisode.recorded_at.desc(), DiarrheaEpisode.id.desc()).first()
-
-    # Find the single most recent ailment
-    ailments = []
-    if recent_fever:
-        ailments.append(('fever', recent_fever.recorded_at, recent_fever))
-    if recent_resp:
-        stype = 'cough' if recent_resp.symptom_type == 'cough' else 'colds'
-        ailments.append((stype, recent_resp.recorded_at, recent_resp))
-    if recent_diarr:
-        ailments.append(('diarrhea', recent_diarr.recorded_at, recent_diarr))
-
-    if ailments:
-        ailments.sort(key=lambda x: x[1], reverse=True)
-        chosen_ailment, rec_time, obj = ailments[0]
-        
-        badge_meta = {
-            'fever': {
-                'badge': f"Based on {child.name}'s recent Fever ({getattr(obj, 'value_celsius', 38.0):.1f}°C)",
-                'icon': 'bi-thermometer-half',
-                'topic': 'fever',
-                'title': 'Active Symptom Care',
-                'reason': f"Prioritizing recovery & hydration guides for {child.name}'s fever.",
-            },
-            'cough': {
-                'badge': f"Based on {child.name}'s recent Cough log",
-                'icon': 'bi-lungs-fill',
-                'topic': 'cough',
-                'title': 'Active Symptom Care',
-                'reason': f"Pediatric respiratory care and comforting techniques for {child.name}.",
-            },
-            'colds': {
-                'badge': f"Based on {child.name}'s recent Cold symptoms",
-                'icon': 'bi-snow',
-                'topic': 'colds',
-                'title': 'Active Symptom Care',
-                'reason': f"Gentle airway relief and recovery guidance for {child.name}.",
-            },
-            'diarrhea': {
-                'badge': f"Based on {child.name}'s recent Diarrhea log",
-                'icon': 'bi-droplet-half',
-                'topic': 'diarrhea',
-                'title': 'Active Symptom Care',
-                'reason': f"Oral hydration & recovery nutrition recommendations for {child.name}.",
-            },
-        }
-        meta = badge_meta.get(chosen_ailment, badge_meta['fever'])
-        return {
-            'priority': 1,
-            'topic': meta['topic'],
-            'badge_text': meta['badge'],
-            'badge_icon': meta['icon'],
-            'section_title': meta['title'],
-            'reason': meta['reason'],
-            'has_active_ailment': True,
-            'ailment_type': chosen_ailment,
-        }
-
-    # 2. Check Priority 2: Parent module interaction
-    topic_interest = session_topic
-    if not topic_interest and user and user.is_authenticated:
-        latest_prog = ModuleProgress.query.filter_by(user_id=user.id).order_by(
-            ModuleProgress.updated_at.desc(), ModuleProgress.id.desc()
-        ).first()
-        if latest_prog and latest_prog.module and latest_prog.module.category in ('parenting', 'nutrition', 'safety'):
-            topic_interest = latest_prog.module.category
-
-    if topic_interest and topic_interest in ('parenting', 'nutrition', 'safety'):
-        interest_meta = {
-            'parenting': {
-                'badge': 'Based on your interest in Parenting Guides',
-                'icon': 'bi-people-fill',
-                'topic': 'parenting',
-                'title': 'Recommended Parenting Insights',
-                'reason': 'Fresh evidence-based parenting strategies & early childhood development news.',
-            },
-            'nutrition': {
-                'badge': 'Based on your interest in Child Nutrition',
-                'icon': 'bi-apple',
-                'topic': 'nutrition',
-                'title': 'Recommended Nutrition Guidance',
-                'reason': 'Pediatric diet, healthy eating milestones, and family mealtime insights.',
-            },
-            'safety': {
-                'badge': 'Based on your interest in Child Safety',
-                'icon': 'bi-shield-check',
-                'topic': 'safety',
-                'title': 'Recommended Safety & Childproofing Guides',
-                'reason': 'Preventative child safety, home babyproofing, and developmental hazard prevention.',
-            },
-        }
-        meta = interest_meta[topic_interest]
-        return {
-            'priority': 2,
-            'topic': meta['topic'],
-            'badge_text': meta['badge'],
-            'badge_icon': meta['icon'],
-            'section_title': meta['title'],
-            'reason': meta['reason'],
-            'has_active_ailment': False,
-            'ailment_type': None,
-        }
-
-    # 3. Priority 3: Baseline default
-    return {
-        'priority': 3,
-        'topic': 'nutrition',
-        'badge_text': "Curated for your family's health & growth",
-        'badge_icon': 'bi-stars',
-        'section_title': 'Recommended for You',
-        'reason': 'Top evidence-based pediatric health, nutrition, and safety updates.',
-        'has_active_ailment': False,
-        'ailment_type': None,
-    }
+    result = recommend_for_child(child, user=user, topic='auto', session_topic=session_topic, limit=6)
+    return result['context']
