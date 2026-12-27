@@ -441,6 +441,68 @@ class RecommendationIntegrationAndMigrationTests(unittest.TestCase):
             self.assertIn('non-blanching rash', emerg_api['safety_alert']['summary'])
             self.assertTrue(emerg_api['articles'][0]['is_safety_pinned'])
 
+    def _assert_non_fever_form_warning_sign_triggers_emergency(
+        self, form_data, warning_field, warning_label
+    ):
+        response = self.client.post(
+            '/fever-tracker', data=form_data, follow_redirects=True
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'Emergency Safety Rule Triggered', response.data)
+
+        with self.app.app_context():
+            warning = FeverReading.query.filter_by(**{warning_field: True}).one()
+            self.assertIsNone(warning.value)
+            self.assertIsNone(warning.unit)
+            self.assertIsNone(warning.value_celsius)
+
+        result = self.client.get('/api/recommendations?topic=auto').get_json()
+        self.assertTrue(result['safety_alert']['is_emergency'])
+        self.assertIn(warning_label, result['safety_alert']['summary'])
+        self.assertTrue(result['articles'][0]['is_safety_pinned'])
+
+    def test_cough_form_saves_warning_sign_and_triggers_emergency(self):
+        self._assert_non_fever_form_warning_sign_triggers_emergency({
+            '_form_type': 'cough',
+            'symptom_type': 'cough',
+            'severity': 'moderate',
+            'duration_days': '2',
+            'seizure': 'on',
+        }, 'seizure', 'seizure')
+
+    def test_colds_form_saves_warning_sign_and_triggers_emergency(self):
+        self._assert_non_fever_form_warning_sign_triggers_emergency({
+            '_form_type': 'cough',
+            'symptom_type': 'runny/stuffy nose',
+            'severity': 'mild',
+            'duration_days': '1',
+            'non_blanching_rash': 'on',
+        }, 'non_blanching_rash', 'non-blanching rash')
+
+    def test_diarrhea_form_saves_warning_sign_and_triggers_emergency(self):
+        self._assert_non_fever_form_warning_sign_triggers_emergency({
+            '_form_type': 'diarrhea',
+            'episodes_per_day': '2',
+            'consistency': 'loose',
+            'dehydration_signs': 'none',
+            'duration_days': '1',
+            'neck_stiffness': 'on',
+        }, 'neck_stiffness', 'neck stiffness')
+
+    def test_warning_sign_checkbox_ids_are_unique_per_tracker_form(self):
+        page = self.client.get('/fever-tracker')
+        self.assertEqual(page.status_code, 200)
+        for field in (
+            'non_blanching_rash',
+            'bulging_soft_spot',
+            'neck_stiffness',
+            'seizure',
+        ):
+            for form in ('fever', 'cough', 'colds', 'diarrhea'):
+                control_id = f'{field}_{form}'.encode()
+                self.assertIn(f'id="{control_id.decode()}"'.encode(), page.data)
+                self.assertIn(f'for="{control_id.decode()}"'.encode(), page.data)
+
     def test_temperature_is_optional_only_for_warning_signs_and_api_accepts_it(self):
         blank_without_sign = self.client.post('/fever-tracker', data={
             '_form_type': 'fever',

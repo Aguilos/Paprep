@@ -37,6 +37,24 @@ def _to_celsius(value, unit):
     return value if unit == 'C' else (value - 32) * 5 / 9
 
 
+def _add_warning_sign_reading_if_present(child, form, recorded_at):
+    warning_signs = {
+        field: field in form
+        for field, _ in FEVER_WARNING_FIELDS
+    }
+    if not any(warning_signs.values()):
+        return
+
+    db.session.add(FeverReading(
+        child_id=child.id,
+        value=None,
+        unit=None,
+        value_celsius=None,
+        recorded_at=recorded_at,
+        **warning_signs,
+    ))
+
+
 def _reading_guidance(child, readings, now=None):
     now = now or datetime.utcnow()
     latest = readings[0] if readings else None
@@ -232,6 +250,7 @@ def fever_tracker():
                 recorded_at=recorded_at,
             )
             db.session.add(episode)
+            _add_warning_sign_reading_if_present(child, request.form, recorded_at)
             db.session.commit()
             redirect_tab = 'cough' if symptom_type == 'cough' else 'colds'
             flash('Episode saved.', 'success')
@@ -258,6 +277,7 @@ def fever_tracker():
                 recorded_at=recorded_at,
             )
             db.session.add(episode)
+            _add_warning_sign_reading_if_present(child, request.form, recorded_at)
             db.session.commit()
             flash('Diarrhea episode saved.', 'success')
             return redirect(url_for('symptoms.fever_tracker', tab='diarrhea'))
