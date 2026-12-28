@@ -97,7 +97,7 @@ class FeatureHelperTests(unittest.TestCase):
         self.assertFalse(payload['auto_redirect'])
         self.assertGreaterEqual(len(payload['shortcuts']), 2)
 
-    def test_no_match_lists_available_features(self):
+    def test_off_topic_request_is_declined(self):
         client = self.app.test_client()
         client.post(
             '/auth/login',
@@ -107,11 +107,8 @@ class FeatureHelperTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         payload = response.get_json()
         self.assertFalse(payload['auto_redirect'])
-        self.assertIn("couldn't match", payload['text'])
-        self.assertEqual(
-            {shortcut['label'] for shortcut in payload['shortcuts']},
-            {feature['name'] for feature in FEATURE_REGISTRY.values()},
-        )
+        self.assertIn("can't help with that topic", payload['text'])
+        self.assertEqual(payload['shortcuts'], [])
 
     def test_common_ailments_request_matches_tracker(self):
         result = match_feature_request('help me with the fever tracker')

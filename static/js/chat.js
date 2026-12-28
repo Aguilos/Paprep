@@ -298,7 +298,7 @@ document.addEventListener('DOMContentLoaded', function() {
         <span class="typing-dot"></span>
         <span class="typing-dot"></span>
         <span class="typing-dot"></span>
-        <span class="ms-2" style="font-size:0.8rem;color:#93c5fd;">Nurse Kitty is thinking...</span>
+        <span class="ms-2" style="font-size:0.8rem;color:#93c5fd;">Checking PaPrep module guidance...</span>
       </div>`;
     list.appendChild(typingDiv);
     list.scrollTop = list.scrollHeight;
@@ -332,9 +332,6 @@ document.addEventListener('DOMContentLoaded', function() {
       setKittyTalking(false);
 
       if (res.ok && data.ok) {
-        if (data.degraded) {
-          console.warn('[PaPrep Assistant] Backend returned fallback response', data);
-        }
         renderBotReply(data);
       } else {
         console.error('[PaPrep Assistant] Request failed', {
@@ -343,7 +340,7 @@ document.addEventListener('DOMContentLoaded', function() {
           statusText: res.statusText,
           body: data || responseBody
         });
-        renderBotError();
+        renderBotError(data);
       }
     } catch (e) {
       console.error('[PaPrep Assistant] Network or fetch error', {
@@ -379,7 +376,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (data.shortcuts && data.shortcuts.length > 0) {
       html += `<div class="mt-2 pt-2 border-top d-flex flex-wrap gap-1" style="border-color:#1c355a!important;">`;
       data.shortcuts.forEach(s => {
-        html += `<a href="${s.url}" class="dark-chip-btn text-decoration-none"><i class="${s.icon} me-1"></i>${escapeHtml(s.label)}</a>`;
+        html += `<a href="${escapeHtml(s.url)}" class="dark-chip-btn text-decoration-none"><i class="${escapeHtml(s.icon)} me-1"></i>${escapeHtml(s.label)}</a>`;
       });
       html += `</div>`;
     }
@@ -389,7 +386,7 @@ document.addEventListener('DOMContentLoaded', function() {
     list.appendChild(botDiv);
     list.scrollTop = list.scrollHeight;
 
-    // Visual Nurse Kitty mouth movement on reply
+    // Keep the existing assistant avatar's subtle reply animation.
     triggerKittyMouthChatter(2400);
 
     // Update quick actions if actions provided
@@ -406,12 +403,25 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   }
 
-  function renderBotError() {
+  function renderBotError(data) {
     const list = document.getElementById('bot_messages_list');
     if (!list) return;
     const errDiv = document.createElement('div');
     errDiv.className = 'dark-msg-row recv';
-    errDiv.innerHTML = '<div class="dark-msg-bubble bot-bubble" style="border-color:#b91c1c;color:#fca5a5;">Sorry, I had trouble processing that with Gemini AI. Please try asking again or select a shortcut below!</div>';
+    let message = data && data.text
+      ? escapeHtml(data.text)
+      : 'The childcare helper is temporarily unavailable. Please try again later.';
+    message = message.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+    let html = `<div class="dark-msg-bubble bot-bubble" style="border-color:#b91c1c;">${message}`;
+    if (data && data.shortcuts && data.shortcuts.length) {
+      html += `<div class="mt-2 pt-2 border-top d-flex flex-wrap gap-1" style="border-color:#1c355a!important;">`;
+      data.shortcuts.forEach(s => {
+        html += `<a href="${escapeHtml(s.url)}" class="dark-chip-btn text-decoration-none">${escapeHtml(s.label)}</a>`;
+      });
+      html += `</div>`;
+    }
+    html += '</div>';
+    errDiv.innerHTML = html;
     list.appendChild(errDiv);
     list.scrollTop = list.scrollHeight;
     triggerKittyMouthChatter(1200);

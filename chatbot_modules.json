@@ -1,0 +1,11 @@
+{
+  "approved_module_ids": [],
+  "local_test_module_ids": [
+    "nutrition",
+    "nutrition_tagalog",
+    "parenting",
+    "parenting_tagalog",
+    "safety",
+    "safety_tagalog"
+  ]
+}

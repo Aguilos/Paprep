@@ -71,4 +71,6 @@ class Config:
     SESSION_COOKIE_SAMESITE = 'Lax'
     UPLOAD_FOLDER = os.path.join(BASE_DIR, 'static', 'uploads', 'modules')
     GIVEN_MODULES_FOLDER = os.path.join(BASE_DIR, 'given_modules_assets')
+    CHATBOT_MODULE_POLICY_PATH = os.path.join(BASE_DIR, 'chatbot_modules.json')
+    CHATBOT_LOCAL_TEST_MODE = os.environ.get('PAPREP_CHATBOT_LOCAL_TEST_MODE', '').strip() == '1'
     MAX_CONTENT_LENGTH = 50 * 1024 * 1024  # 50 MB max upload

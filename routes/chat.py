@@ -1,46 +1,262 @@
 import os
 import uuid
+import json
+import re
+import zipfile
+import xml.etree.ElementTree as ET
 from difflib import get_close_matches
 from flask import Blueprint, request, render_template, jsonify, session, redirect, url_for, flash, current_app
 from flask_login import current_user, login_required
 from app import db, csrf, socketio
-from models import ClinicMessage, Clinic, User, ClinicAccount
+from models import ClinicMessage, Clinic, User, ClinicAccount, FEVER_WARNING_FIELDS
 from datetime import datetime
 from werkzeug.utils import secure_filename
-
-# ---------------------------------------------------------------------------
-# Red Book PDF — Gemini File API integration
-# ---------------------------------------------------------------------------
-_RED_BOOK_FILE = None          # Cached Gemini File object after first upload
-_RED_BOOK_PATH = os.path.join(os.path.abspath(os.path.dirname(os.path.dirname(__file__))), 'PaPrep_Red_Book.pdf')
-
-
-def _get_red_book_file():
-    """Upload the PaPrep Red Book PDF to the Gemini File API on first call
-    and return the cached file object on subsequent calls."""
-    global _RED_BOOK_FILE
-    if _RED_BOOK_FILE is not None:
-        return _RED_BOOK_FILE
-    try:
-        import google.generativeai as genai
-        from config import Config
-        if not getattr(Config, 'GEMINI_API_KEY', None):
-            return None
-        genai.configure(api_key=Config.GEMINI_API_KEY)
-        if not os.path.exists(_RED_BOOK_PATH):
-            return None
-        uploaded = genai.upload_file(_RED_BOOK_PATH, mime_type='application/pdf')
-        _RED_BOOK_FILE = uploaded
-        return _RED_BOOK_FILE
-    except Exception as e:
-        import logging
-        logging.getLogger(__name__).warning('Red Book PDF upload failed: %s', e)
-        return None
+from sqlalchemy.engine import make_url
 
 chat_bp = Blueprint('chat', __name__, url_prefix='/chat')
 
 ALLOWED_FILE_EXTENSIONS = {'pdf', 'doc', 'docx', 'txt', 'xls', 'xlsx', 'zip'}
 ALLOWED_IMAGE_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
+
+_CHATBOT_MODULE_SOURCES = {
+    'nutrition': 'Nutrition.pptx',
+    'nutrition_tagalog': 'Nutrition_Tagalog.pptx',
+    'parenting': 'Parenting.pptx',
+    'parenting_tagalog': 'Parenting_Tagalog.pptx',
+    'safety': 'Safety.pptx',
+    'safety_tagalog': 'Safety_Tagalog.pptx',
+}
+_CHATBOT_DEPLOYMENT_MARKERS = (
+    'VERCEL',
+    'VERCEL_ENV',
+    'AWS_LAMBDA_FUNCTION_NAME',
+    'WEBSITE_SITE_NAME',
+    'WEBSITE_INSTANCE_ID',
+    'K_SERVICE',
+    'DYNO',
+    'RENDER',
+    'RAILWAY_ENVIRONMENT',
+    'FLY_APP_NAME',
+)
+_CHATBOT_DANGER_PHRASES = (
+    'non-blanching rash', 'rash that does not fade', 'rash does not fade',
+    'bulging soft spot', 'bulging fontanelle', 'neck stiffness', 'stiff neck',
+    'seizure', 'convulsion', 'difficulty breathing', 'trouble breathing',
+    'hard to breathe', 'cannot breathe', "can't breathe", 'not breathing',
+    'stopped breathing', 'blue lips', 'unconscious', 'cannot wake',
+    "can't wake", 'unresponsive', 'blood in stool', 'bloody stool',
+    'severe dehydration', 'hindi makahinga', 'hirap huminga',
+    'nahihirapang huminga', 'hirap siyang huminga', 'hindi humihinga',
+    'tumigil huminga', 'kombulsyon', 'pangingisay', 'seizure',
+    'hindi magising', 'walang malay', 'matigas ang leeg',
+    'paninigas ng leeg', 'umbok ang bumbunan', 'nakaumbok ang bumbunan',
+    'pantal na hindi nawawala kapag pinisil',
+    'dugo sa dumi', 'madugong dumi', 'matinding dehydration',
+)
+_CHATBOT_TAGALOG_MARKERS = (
+    'hindi makahinga', 'hirap huminga', 'nahihirapang huminga',
+    'hindi humihinga', 'tumigil huminga', 'kombulsyon', 'pangingisay',
+    'hindi magising', 'walang malay', 'matigas ang leeg',
+    'paninigas ng leeg', 'umbok ang bumbunan', 'nakaumbok ang bumbunan',
+    'pantal na hindi nawawala kapag pinisil', 'dugo sa dumi',
+    'madugong dumi', 'matinding dehydration',
+)
+_CHATBOT_STOP_WORDS = {
+    'a', 'about', 'an', 'and', 'are', 'before', 'can', 'child', 'children',
+    'do', 'for', 'from', 'have', 'how', 'i', 'in', 'is', 'it', 'me', 'my',
+    'of', 'on', 'or', 'parent', 'parents', 'should', 'the', 'to', 'what',
+    'when', 'where', 'which', 'who', 'why', 'with', 'would', 'you', 'your',
+    'baby', 'babies', 'infant', 'infants', 'newborn', 'newborns', 'kid',
+    'kids', 'toddler', 'toddlers',
+}
+_CHATBOT_TERM_ALIASES = {
+    'solids': 'solid',
+    'solidong': 'solid',
+    'foods': 'food',
+    'starting': 'start',
+    'started': 'start',
+    'introduce': 'start',
+    'introducing': 'start',
+    'complementary': 'solid',
+    'magsimula': 'start',
+    'simulan': 'start',
+    'pagkain': 'food',
+}
+
+
+def _chatbot_test_modules_enabled():
+    if not current_app.config.get('CHATBOT_LOCAL_TEST_MODE'):
+        return False
+    if not (current_app.testing or current_app.debug):
+        return False
+    environment = os.environ.get('PAPREP_ENVIRONMENT', '').casefold()
+    if environment and environment not in {'local', 'development', 'test'}:
+        return False
+    if any(os.environ.get(marker) for marker in _CHATBOT_DEPLOYMENT_MARKERS):
+        return False
+    try:
+        return make_url(current_app.config['SQLALCHEMY_DATABASE_URI']).drivername == 'sqlite'
+    except (KeyError, TypeError, ValueError):
+        current_app.logger.exception('Unable to verify local chatbot test database')
+        return False
+
+
+def _chatbot_module_policy():
+    policy_path = current_app.config.get('CHATBOT_MODULE_POLICY_PATH')
+    if not policy_path:
+        current_app.logger.error('Chatbot module policy path is not configured')
+        return [], False
+    try:
+        with open(policy_path, encoding='utf-8') as policy_file:
+            policy = json.load(policy_file)
+    except (OSError, ValueError):
+        current_app.logger.exception('Unable to load chatbot module policy')
+        return [], False
+    if not isinstance(policy, dict):
+        current_app.logger.error('Chatbot module policy must be a JSON object')
+        return [], False
+
+    registry_path = os.path.join(
+        current_app.config.get('GIVEN_MODULES_FOLDER', ''),
+        'manifest.json',
+    )
+    try:
+        with open(registry_path, encoding='utf-8') as manifest_file:
+            registry = json.load(manifest_file)
+    except (OSError, ValueError):
+        current_app.logger.exception('Unable to load built-in module manifest')
+        return [], False
+    if not isinstance(registry, dict):
+        current_app.logger.error('Built-in module manifest must be a JSON object')
+        return [], False
+
+    approved_ids = policy.get('approved_module_ids', [])
+    if not isinstance(approved_ids, list) or any(not isinstance(item, str) for item in approved_ids):
+        current_app.logger.error('approved_module_ids must be a JSON array of strings')
+        return [], False
+    active_ids = [module_id for module_id in approved_ids if module_id in registry]
+    invalid_ids = set(approved_ids) - set(active_ids)
+    if invalid_ids:
+        current_app.logger.error('Ignoring unknown approved chatbot module IDs: %s', sorted(invalid_ids))
+
+    is_test_content = False
+    if _chatbot_test_modules_enabled():
+        test_ids = policy.get('local_test_module_ids', [])
+        if isinstance(test_ids, list) and all(isinstance(item, str) for item in test_ids):
+            active_ids = [module_id for module_id in test_ids if module_id in registry]
+            is_test_content = bool(active_ids)
+        else:
+            current_app.logger.error('local_test_module_ids must be a JSON array of strings')
+            active_ids = []
+
+    return [
+        {
+            'id': module_id,
+            'title': registry[module_id].get('title', module_id),
+            'language': registry[module_id].get('lang', 'en'),
+            'slides': registry[module_id].get('slides', []),
+        }
+        for module_id in active_ids
+        if module_id in _CHATBOT_MODULE_SOURCES
+    ], is_test_content
+
+
+def _chatbot_source_slides(module):
+    source_name = _CHATBOT_MODULE_SOURCES.get(module['id'])
+    if not source_name:
+        return []
+    source_path = os.path.join(current_app.config['UPLOAD_FOLDER'], source_name)
+    try:
+        with zipfile.ZipFile(source_path) as source_file:
+            slide_names = sorted(
+                (
+                    name for name in source_file.namelist()
+                    if re.fullmatch(r'ppt/slides/slide\d+\.xml', name)
+                ),
+                key=lambda name: int(re.search(r'slide(\d+)', name).group(1)),
+            )
+            slides = []
+            for name in slide_names:
+                root = ET.fromstring(source_file.read(name))
+                text = ' '.join(
+                    node.text.strip()
+                    for node in root.iter()
+                    if node.tag.endswith('}t') and node.text and node.text.strip()
+                )
+                if text:
+                    number = int(re.search(r'slide(\d+)', name).group(1))
+                    slides.append({'number': number, 'text': text})
+            return slides
+    except (OSError, zipfile.BadZipFile, ET.ParseError):
+        current_app.logger.exception(
+            'Unable to read chatbot module source (module_id=%s)', module['id']
+        )
+        return []
+
+
+def _chatbot_terms(text):
+    terms = set()
+    for token in re.findall(r'[^\W_]+', (text or '').casefold(), flags=re.UNICODE):
+        token = _CHATBOT_TERM_ALIASES.get(token, token)
+        if len(token) > 1 and token not in _CHATBOT_STOP_WORDS and not token.isdecimal():
+            terms.add(token)
+    return terms
+
+
+def _retrieve_chatbot_sources(text, modules):
+    query_terms = _chatbot_terms(text)
+    matches = []
+    for module in modules:
+        for slide in _chatbot_source_slides(module):
+            slide_terms = _chatbot_terms(slide['text'])
+            overlap = query_terms & slide_terms
+            if not overlap:
+                continue
+            slide_number = slide['number']
+            slide_manifest = module['slides'][slide_number - 1] if slide_number <= len(module['slides']) else {}
+            slide_title = slide_manifest.get('alt', '').strip()
+            slide_title = re.sub(r',?\s*slide\s+\d+\s+of\s+\d+\s*$', '', slide_title, flags=re.IGNORECASE)
+            matches.append({
+                'module_id': module['id'],
+                'module_title': module['title'],
+                'language': module['language'],
+                'slide_number': slide_number,
+                'slide_title': slide_title or f"Slide {slide_number}",
+                'text': slide['text'],
+                'score': len(overlap),
+            })
+    matches.sort(key=lambda item: (-item['score'], item['module_id'], item['slide_number']))
+    return matches[:3]
+
+
+def _chatbot_emergency_reply(text):
+    normalized = ' '.join((text or '').casefold().split())
+    tracker_warning_phrases = [label for _, label in FEVER_WARNING_FIELDS]
+    matched = [
+        phrase for phrase in (*_CHATBOT_DANGER_PHRASES, *tracker_warning_phrases)
+        if phrase in normalized
+    ]
+    if not matched:
+        return None
+
+    tagalog = any(phrase in normalized for phrase in _CHATBOT_TAGALOG_MARKERS)
+    if tagalog:
+        message = (
+            '🚨 **Babala sa emergency:** Ang senyas na binanggit ay nangangailangan ng agarang tulong. '
+            'Tumawag sa 911 o pumunta agad sa pinakamalapit na Emergency Room. Huwag maghintay na '
+            'gumaling ito o matapos ang pag-log. Kung may seizure, ilayo ang mga matitigas na bagay at '
+            'huwag maglagay ng anuman sa bibig ng bata.'
+        )
+    else:
+        message = (
+            '🚨 **Emergency warning:** The sign you described needs immediate medical attention. '
+            'Call 911 or go to the nearest Emergency Room now. Do not wait for symptoms to improve '
+            'or finish logging. If a seizure is occurring, clear nearby hard objects and do not put '
+            'anything in the child’s mouth.'
+        )
+    message += '\n\n**Pending pediatrician review.** This fixed safety response is based on the PaPrep tracker’s emergency warning signs.'
+    return message
+
 
 FEATURE_REGISTRY = {
     'dashboard': {
@@ -66,7 +282,7 @@ FEATURE_REGISTRY = {
     'common-ailments': {
         'name': 'Common Ailments Tracker',
         'url': '/fever-tracker',
-        'keywords': ('fever', 'fever tracker', 'temperature', 'temperature log', 'temp log', 'tracker', 'cough', 'cold', 'diarrhea', 'common ailments', 'symptoms'),
+        'keywords': ('fever', 'fever tracker', 'temperature', 'temperature log', 'temp log', 'tracker', 'cough', 'cold', 'diarrhea', 'common ailments', 'symptoms', 'symptom checklist'),
         'steps': (
             'Choose Fever, Cough & Colds, or Diarrhea.',
             'Enter the details for the symptom you want to record.',
@@ -538,13 +754,10 @@ def register_socket_events(sio):
             text = (data.get('text') or '').strip()
             if not text:
                 return
-            reply_text, shortcuts, actions = match_bot_intent(text)
+            response = _build_bot_response(text)
             emit('bot_response', {
-                'ok': True,
+                **response,
                 'sender': 'assistant',
-                'text': reply_text,
-                'shortcuts': shortcuts,
-                'actions': actions,
                 'created_at': datetime.utcnow().isoformat()
             })
         except Exception as e:
@@ -555,295 +768,229 @@ def register_socket_events(sio):
 # PaPrep Assistant Automated Chatbot Engine
 # ---------------------------------------------------------------------------
 
-def match_bot_intent(text):
-    original_text = text
-    text_lower = text.lower()
+_CHATBOT_CHILDCARE_TERMS = {
+    'baby', 'babies', 'infant', 'infants', 'newborn', 'newborns', 'child',
+    'children', 'kid', 'kids', 'toddler', 'toddlers', 'parent', 'parenting',
+    'breastfeeding', 'breastfeed', 'feeding', 'feed', 'solid', 'food',
+    'nutrition', 'milk', 'formula', 'sleep', 'crying', 'diaper', 'fever',
+    'cough', 'cold', 'diarrhea', 'vomiting', 'rash', 'vaccine', 'vaccination',
+    'immunization', 'development', 'safety', 'teething', 'sanggol', 'bata',
+    'pagkain', 'pagpapasuso', 'pagpapakain', 'lagnat', 'ubo', 'pagtatae',
+    'pagsusuka', 'tulog', 'iyak', 'bakuna', 'kaligtasan', 'pag-unlad',
+}
+_CHATBOT_TAGALOG_TERMS = {
+    'ano', 'paano', 'kailan', 'bakit', 'sanggol', 'bata', 'pagkain',
+    'pagpapasuso', 'pagpapakain', 'lagnat', 'ubo', 'pagtatae', 'pagsusuka',
+    'tulog', 'iyak', 'bakuna', 'kaligtasan', 'buwan', 'huwag', 'simulan',
+    'magsimula', 'pag-unlad',
+}
+_CHATBOT_NAVIGATION_PHRASES = (
+    'open ', 'go to ', 'where is ', 'where can i ', 'where can i find ',
+    'find ', 'take me to ', 'show me ', 'help me use ', 'help me find ',
+    'help me with ', 'how do i access ', 'how do i use ', 'how do i get to ', 'how to find ',
+    'navigate to ', 'visit ', 'contact ',
+)
 
-    nav_shortcuts = [
-        {'label': 'Nutrition Tracker', 'url': url_for('symptoms.health_checklist'), 'icon': 'bi-apple'},
-        {'label': 'Common Ailments Tracker', 'url': url_for('symptoms.fever_tracker'), 'icon': 'bi-thermometer-half'},
-        {'label': 'Find a Clinic', 'url': url_for('clinics.clinic_locator'), 'icon': 'bi-hospital'},
-        {'label': 'Learning Modules', 'url': url_for('modules.list_modules'), 'icon': 'bi-book'},
+
+def _is_childcare_question(text):
+    words = set(re.findall(r'[^\W_]+', (text or '').casefold(), flags=re.UNICODE))
+    words = {_CHATBOT_TERM_ALIASES.get(word, word) for word in words}
+    return bool(words & _CHATBOT_CHILDCARE_TERMS)
+
+
+def _is_tagalog_question(text):
+    words = set(re.findall(r'[^\W_]+', (text or '').casefold(), flags=re.UNICODE))
+    return bool(words & _CHATBOT_TAGALOG_TERMS)
+
+
+def _chatbot_navigation_shortcuts():
+    return [
+        {'label': 'Open symptom checklist', 'url': url_for('symptoms.fever_tracker'), 'icon': 'bi-clipboard2-pulse'},
+        {'label': 'Contact clinic', 'url': url_for('clinics.clinic_locator'), 'icon': 'bi-hospital'},
     ]
-    default_actions = [
-        "Fever care guidance",
-        "Nutrition tips for my child",
-        "Vaccination schedule",
-        "Medication safety"
-    ]
 
-    # ── Hard-stop: Life-threatening emergency keywords ─────────────────────
-    # These always return the immediate safety alert regardless of AI status.
-    emergency_keywords = [
-        'emergency', 'seizure', 'convulsion', '911', '112',
-        'unconscious', 'not breathing', 'trouble breathing', 'difficulty breathing',
-        'breathing difficulty', 'stopped breathing', 'danger', 'bleeding heavily',
-        'clinic asap', 'hospital asap', 'urgent clinic'
-    ]
-    if any(k in text_lower for k in emergency_keywords):
-        reply = (
-            "🚨 **Emergency Alert**: If your child is experiencing difficulty breathing, seizures, "
-            "loss of consciousness, or severe trauma, please **call emergency services (911 / 112)** "
-            "or proceed to the nearest Emergency Room immediately.\n\n"
-            "For temperature monitoring, use our Common Ailments Tracker."
-        )
-        shortcuts = [
-            {'label': 'Common Ailments Tracker', 'url': url_for('symptoms.fever_tracker'), 'icon': 'bi-thermometer-half'},
-            {'label': 'Find Nearest Clinic', 'url': url_for('clinics.clinic_locator'), 'icon': 'bi-hospital'},
-        ]
-        return reply, shortcuts, ["What are red flag symptoms?", "Fever guidance", "Find a clinic"]
 
-    # ── Greetings & small talk (English + Filipino) ──────────────────────────
-    greeting_triggers = (
-        'hi', 'hello', 'hey', 'hiya', 'howdy', 'sup', "what's up", 'good morning',
-        'good afternoon', 'good evening', 'good day', 'how are you', 'kamusta',
-        'mabuhay', 'helo', 'ello', 'greetings',
-    )
-    # Filipino/Tagalog small-talk phrases that should get a friendly greeting response
-    tagalog_small_talk = (
-        'mag tagalog', 'matagalog', 'nag tagalog', 'nagsasalita ng tagalog',
-        'alam mo ba', 'marunong ka', 'marunong kang magtagalog',
-        'nag tatagalog', 'nagtatalog', 'kumusta', 'kumusta ka',
-        'anong pangalan mo', 'ikaw ay', 'sino ka', 'ano ka',
-        'mag-usap tayo', 'usap tayo', 'tagalog lang', 'tagalog po',
-        'salamat', 'salamat po', 'ingat', 'ingat ka', 'paalam',
-        'oo', 'hindi', 'sige', 'sige po', 'ok po', 'okay po',
-        'ayos lang', 'ayos po', 'magandang umaga', 'magandang hapon', 'magandang gabi',
-    )
-    clean_text = text_lower.strip(' .,!?~:;')
-    is_greeting = any(clean_text == g or clean_text.startswith(g + ' ') or text_lower.startswith(g + '!')
-                      for g in greeting_triggers)
-    is_tagalog_small_talk = any(k in clean_text for k in tagalog_small_talk)
-    if is_greeting or is_tagalog_small_talk:
-        user_name = ''
-        try:
-            from flask_login import current_user as _cu
-            if _cu and _cu.is_authenticated:
-                user_name = f', {_cu.first_name}' if getattr(_cu, 'first_name', None) else ''
-        except Exception:
-            pass
-        if is_tagalog_small_talk and not is_greeting:
-            reply = (
-                f"Kumusta{user_name}! 👋 **Ako ay ang inyong PaPrep Assistant.**\n\n"
-                "Puwede kayong magtanong sa akin tungkol sa pag-aalaga ng bata, "
-                "nutrisyon, kaligtasan, at iba pang katanungan bilang magulang — "
-                "sa Tagalog o Ingles!"
-            )
-        else:
-            reply = (
-                f"👋 **Hi{user_name}! I'm your PaPrep Assistant.**\n\n"
-                "Ask me about fever care, nutrition, safety, or any parenting question — "
-                "or pick a quick shortcut below!"
-            )
-        return reply, nav_shortcuts, default_actions
+def _chatbot_source_shortcuts(sources):
+    shortcuts = []
+    seen = set()
+    for source in sources:
+        module_id = source['module_id']
+        if module_id in seen:
+            continue
+        seen.add(module_id)
+        shortcuts.append({
+            'label': f"Open {source['module_title']}",
+            'url': url_for('modules.given_module_viewer', given_id=module_id),
+            'icon': 'bi-book',
+        })
+    return shortcuts + _chatbot_navigation_shortcuts()
 
-    feature_result = match_feature_request(text)
-    if feature_result['match']:
-        feature_id = feature_result['match']
-        feature = FEATURE_REGISTRY[feature_id]
-        return (
-            f"I can help you use **{feature['name']}**. Choose the button below to open it.",
-            [{
+
+def _build_bot_response(text):
+    emergency_reply = _chatbot_emergency_reply(text)
+    if emergency_reply:
+        return {
+            'ok': True,
+            'text': emergency_reply,
+            'shortcuts': _chatbot_navigation_shortcuts(),
+            'actions': [],
+        }
+
+    normalized = ' '.join((text or '').casefold().split())
+    direct_feature_names = {
+        'common ailments tracker',
+        'fever tracker',
+        'temperature log',
+        'clinic finder',
+        'clinic locator',
+        'learning modules',
+    }
+    if normalized in direct_feature_names or any(
+        normalized.startswith(phrase) for phrase in _CHATBOT_NAVIGATION_PHRASES
+    ):
+        feature_result = match_feature_request(text)
+        if feature_result['match']:
+            feature_id = feature_result['match']
+            feature = FEATURE_REGISTRY[feature_id]
+            return {
+                'ok': True,
+                'text': f"I can help you find **{feature['name']}**. Use the button below to open it.",
+                'shortcuts': [{
+                    'label': feature['name'],
+                    'url': f"{feature['url']}?help={feature_id}",
+                    'icon': 'bi-arrow-right-circle',
+                }],
+                'actions': [],
+            }
+        if feature_result['matches']:
+            return {
+                'ok': True,
+                'text': 'Which PaPrep feature are you looking for?',
+                'shortcuts': [{
+                    'label': FEATURE_REGISTRY[feature_id]['name'],
+                    'url': f"{FEATURE_REGISTRY[feature_id]['url']}?help={feature_id}",
+                    'icon': 'bi-arrow-right-circle',
+                } for feature_id in feature_result['matches']],
+                'actions': [],
+            }
+        return {
+            'ok': True,
+            'text': 'I can help you find these PaPrep features:',
+            'shortcuts': [{
                 'label': feature['name'],
                 'url': f"{feature['url']}?help={feature_id}",
                 'icon': 'bi-arrow-right-circle',
-            }],
-            [],
-        )
-    if feature_result['matches']:
-        matches = feature_result['matches']
-        return (
-            "Which feature do you mean?",
-            [{
-                'label': FEATURE_REGISTRY[feature_id]['name'],
-                'url': f"{FEATURE_REGISTRY[feature_id]['url']}?help={feature_id}",
-                'icon': 'bi-arrow-right-circle',
-            } for feature_id in matches],
-            [],
-        )
+            } for feature_id, feature in FEATURE_REGISTRY.items()],
+            'actions': [],
+        }
 
-    # ── Lightweight navigation intent detection ────────────────────────────
-    # Return one route-backed shortcut for clear "find/go to/show me" requests
-    # before sending the message to Gemini. The existing client renders these
-    # shortcuts as clickable buttons for both REST and Socket.IO responses.
-    navigation_intents = [
-        (
-            ('clinic', 'hospital', 'pediatrician', 'doctor', 'checkup', 'check-up'),
-            ('find', 'nearest', 'nearby', 'closest', 'locat', 'where is', 'where can i take', 'go to', 'show me', 'near me'),
-            'Find a Clinic',
-            'clinics.clinic_locator',
-            'bi-hospital',
-            "Here is the PaPrep clinic locator so you can find a nearby clinic.",
-            {},
-        ),
-        (
-            ('fever', 'temperature', 'temp', 'health concern'),
-            ('check', 'checker', 'show me', 'go to', 'use', 'where is', 'what do i do', 'should i', 'worried', 'concerned'),
-            'Common Ailments Tracker',
-            'symptoms.fever_tracker',
-            'bi-thermometer-half',
-            "You can use the PaPrep Common Ailments Tracker here.",
-            {},
-        ),
-        (
-            ('add child', 'add my child', 'add a child', 'create child', 'create a child', 'child profile', 'new child', 'register my child', "kid's account", 'kids account'),
-            ('add', 'create', 'register', 'new', 'set up', 'how do i', 'where is', 'go to', 'show me'),
-            'Add Child Profile',
-            'children.create_child',
-            'bi-person-plus',
-            "You can add a child profile from this page.",
-            {},
-        ),
-        (
-            ('health checklist', 'daily checklist', 'nutrition tracker', 'meal tracker', "child's health", 'child health', 'what should i be checking'),
-            ('check', 'track', 'show me', 'go to', 'where is', 'use', 'what should', 'how do i'),
-            'Health Checklist',
-            'symptoms.health_checklist',
-            'bi-clipboard2-heart',
-            "Here is the age-appropriate health checklist for your child.",
-            {},
-        ),
+    greeting = normalized.strip(' .,!?~:;')
+    if greeting in {'hi', 'hello', 'hey', 'kamusta', 'kumusta', 'mabuhay'}:
+        return {
+            'ok': True,
+            'text': 'Hello! I can help first-time parents with childcare questions using PaPrep modules, or help you find a PaPrep feature.',
+            'shortcuts': _chatbot_navigation_shortcuts(),
+            'actions': ['How do I start solid foods?', 'Find a clinic'],
+        }
 
-        (
-            ('nutrition', 'feeding', 'food', 'deworming'),
-            ('learn', 'learning', 'module', 'show me', 'go to', 'where is', 'about', 'tips'),
-            'Nutrition Modules',
-            'modules.list_modules',
-            'bi-apple',
-            "Here are the PaPrep learning modules about nutrition and feeding.",
-            {'category': 'nutrition'},
-        ),
-        (
-            ('safety', 'injury prevention', 'childproof', 'childproof my house'),
-            ('learn', 'learning', 'module', 'show me', 'go to', 'where is', 'about', 'how do i', 'tips'),
-            'Safety Modules',
-            'modules.list_modules',
-            'bi-shield-check',
-            "Here are the PaPrep learning modules about child safety.",
-            {'category': 'safety'},
-        ),
-        (
-            ('parenting', 'development', 'sleep training'),
-            ('learn', 'learning', 'module', 'show me', 'go to', 'where is', 'about', 'schedule', 'tips'),
-            'Learning Modules',
-            'modules.list_modules',
-            'bi-book',
-            "Here are the PaPrep learning modules for parenting, nutrition, and safety.",
-            {},
-        ),
-    ]
-    for keywords, intent_words, label, endpoint, icon, reply, values in navigation_intents:
-        has_destination = any(keyword in text_lower for keyword in keywords)
-        has_navigation_intent = any(word in text_lower for word in intent_words)
-        if has_destination and has_navigation_intent:
-            return reply, [{
-                'label': label,
-                'url': url_for(endpoint, **values),
-                'icon': icon,
-            }], []
+    if not _is_childcare_question(text):
+        return {
+            'ok': True,
+            'text': "I'm a childcare helper for first-time parents, so I can't help with that topic. I can answer childcare questions from PaPrep modules or help you find a PaPrep feature.",
+            'shortcuts': [],
+            'actions': ['Find a clinic', 'Open symptom checklist'],
+        }
 
-    # Topic questions may not be navigation requests, but can still benefit
-    # from a relevant in-app destination alongside the Gemini/fallback answer.
-    topic_shortcuts = []
+    modules, is_test_content = _chatbot_module_policy()
+    if not modules:
+        return {
+            'ok': True,
+            'text': "I can't answer this from a PaPrep module approved for the helper yet. No module is currently approved, so I won't use general knowledge. You can still open the symptom checklist or contact a clinic.",
+            'shortcuts': _chatbot_navigation_shortcuts(),
+            'actions': [],
+        }
 
-    def add_topic_shortcut(label, endpoint, icon, values=None):
-        topic_shortcuts.append({
-            'label': label,
-            'url': url_for(endpoint, **(values or {})),
-            'icon': icon,
-        })
+    sources = _retrieve_chatbot_sources(text, modules)
+    if not sources:
+        return {
+            'ok': True,
+            'text': "I couldn't find this topic in the currently available PaPrep modules, so I won't answer from general knowledge. You can open the symptom checklist or contact a clinic.",
+            'shortcuts': _chatbot_navigation_shortcuts(),
+            'actions': [],
+        }
 
-    if any(k in text_lower for k in ('clinic', 'hospital', 'pediatrician', 'doctor', 'checkup', 'check-up')):
-        add_topic_shortcut('Find a Clinic', 'clinics.clinic_locator', 'bi-hospital')
-    elif any(k in text_lower for k in ('fever', 'temperature', 'temp', 'health concern')):
-        add_topic_shortcut('Common Ailments Tracker', 'symptoms.fever_tracker', 'bi-thermometer-half')
-    elif any(k in text_lower for k in ('add child', 'add my child', 'child profile', 'new child', 'register my child', "kid's account", 'kids account')):
-        add_topic_shortcut('Add Child Profile', 'children.create_child', 'bi-person-plus')
-    elif any(k in text_lower for k in ('health checklist', 'daily checklist', 'nutrition tracker', 'meal tracker', "child's health", 'what should i be checking')):
-        add_topic_shortcut('Health Checklist', 'symptoms.health_checklist', 'bi-clipboard2-heart')
-
-    elif any(k in text_lower for k in ('nutrition', 'feeding', 'deworming')):
-        add_topic_shortcut('Nutrition Modules', 'modules.list_modules', 'bi-apple', {'category': 'nutrition'})
-    elif any(k in text_lower for k in ('safety', 'safe', 'injury prevention', 'childproof')):
-        add_topic_shortcut('Safety Modules', 'modules.list_modules', 'bi-shield-check', {'category': 'safety'})
-    elif any(k in text_lower for k in ('parenting', 'development', 'sleep training')):
-        add_topic_shortcut('Learning Modules', 'modules.list_modules', 'bi-book')
-
-    # ── All other queries → Gemini AI (Red Book first) ────────────────────
-    from config import Config
-    gemini_key = getattr(Config, 'GEMINI_API_KEY', None)
-    gemini_model = getattr(Config, 'GEMINI_MODEL', 'gemini-1.5-flash')
-
-    if gemini_key:
-        try:
-            import warnings
-            warnings.filterwarnings('ignore')
-            import google.generativeai as genai
-            genai.configure(api_key=gemini_key)
-
-            model = genai.GenerativeModel(gemini_model)
-
-            system_prompt = (
-                "You are the PaPrep Assistant, a warm, empathetic, and knowledgeable AI parenting companion "
-                "built into the PaPrep app — a platform for parents of children aged 0-21 years in the Philippines. "
-                "You help parents with questions about child health, nutrition, development, safety, and well-being.\n\n"
-                "CRITICAL INSTRUCTION — Knowledge priority:\n"
-                "1. ALWAYS consult the attached PaPrep Red Book PDF first. "
-                "Treat it as your primary authoritative reference. Quote or paraphrase relevant sections when applicable.\n"
-                "2. Only supplement with your general knowledge when the Red Book does not cover the topic.\n"
-                "3. If you use information from the Red Book, briefly note it (e.g., 'According to the PaPrep Red Book…').\n\n"
-                "Style rules:\n"
-                "- Keep answers concise (3-5 sentences or bullet points), friendly, and practical.\n"
-                "- Use markdown formatting (bold, bullets) to improve readability.\n"
-                "- IMPORTANT: Always remind parents to consult their pediatrician or a registered clinic for serious medical concerns."
-            )
-
-            # Attempt to include the Red Book PDF as file context
-            red_book = _get_red_book_file()
-            if red_book:
-                contents = [red_book, f"{system_prompt}\n\nParent's question: {original_text}"]
-            else:
-                # Fallback: text-only prompt without PDF
-                contents = [f"{system_prompt}\n\nParent's question: {original_text}"]
-                current_app.logger.warning('Red Book PDF not available — using text-only prompt')
-
-            response = model.generate_content(contents)
-            reply = response.text
-            return reply, topic_shortcuts, default_actions
-
-        except Exception as e:
-            current_app.logger.exception(
-                'Gemini assistant request failed (model=%s)', gemini_model
-            )
-    else:
-        current_app.logger.error(
-            'Gemini assistant unavailable: GEMINI_API_KEY is not configured'
-        )
-
-    # ── Fallback if Gemini is unavailable ─────────────────────────────────
-    if topic_shortcuts:
-        return (
-            "👋 **I'm having a little trouble connecting right now.**\n\n"
-            "Here is a shortcut that might help with your question:",
-            topic_shortcuts,
-            default_actions,
-        )
-
-    user_name = ''
-    try:
-        from flask_login import current_user as _cu
-        if _cu and _cu.is_authenticated:
-            user_name = f' {_cu.first_name}' if getattr(_cu, 'first_name', None) else ''
-    except Exception:
-        pass
-    return (
-        f"👋 **Hi{user_name}! I'm your PaPrep Assistant.**\n\n"
-        "I'm having a little trouble connecting right now — please try again in a moment. "
-        "In the meantime, pick a feature below to get started!",
-        nav_shortcuts,
-        default_actions,
+    source_titles = list(dict.fromkeys(source['slide_title'] for source in sources))
+    source_context = '\n\n'.join(
+        f"Module: {source['module_title']}\nSlide {source['slide_number']}: {source['slide_title']}\n{source['text']}"
+        for source in sources
     )
+    language = 'Tagalog' if _is_tagalog_question(text) else 'English'
+    system_prompt = (
+        'You are PaPrep Childcare Helper for first-time parents. Answer only from the provided '
+        'PaPrep module excerpts. Do not use outside knowledge, add unsupported advice, diagnose, '
+        'or invent facts. If the excerpts do not answer the topic, say that the PaPrep module does '
+        'not cover it. Keep the answer concise and practical. Write in ' + language + '. '
+        'Do not ask for or repeat names, medical records, or identifying details.'
+    )
+    prompt = (
+        f"{system_prompt}\n\nThe parent needs help with this module topic: {'; '.join(source_titles)}.\n\n"
+        f"Use only these source excerpts:\n{source_context}"
+    )
+    gemini_key = current_app.config.get('GEMINI_API_KEY')
+    gemini_model = current_app.config.get('GEMINI_MODEL', 'gemini-3.6-flash')
+    shortcuts = _chatbot_source_shortcuts(sources)
+    if not gemini_key:
+        current_app.logger.error('Chatbot answer generation unavailable: GEMINI_API_KEY is not configured')
+        return {
+            'ok': False,
+            'text': 'I found a matching PaPrep module but could not generate a grounded answer because Gemini is unavailable. Open the cited module or contact a clinic.',
+            'shortcuts': shortcuts,
+            'actions': [],
+            'http_status': 503,
+        }
 
+    try:
+        import google.generativeai as genai
+        genai.configure(api_key=gemini_key)
+        model = genai.GenerativeModel(gemini_model)
+        response = model.generate_content(prompt)
+        reply = getattr(response, 'text', None)
+        if not isinstance(reply, str) or not reply.strip():
+            raise ValueError('Gemini returned no answer text')
+        current_app.logger.info(
+            'Generated grounded childcare response (model=%s, source_count=%s)',
+            gemini_model,
+            len(sources),
+        )
+    except Exception:
+        current_app.logger.exception('Grounded childcare response failed (model=%s)', gemini_model)
+        return {
+            'ok': False,
+            'text': 'I found a matching PaPrep module but could not generate a grounded answer right now. Open the cited module or contact a clinic.',
+            'shortcuts': shortcuts,
+            'actions': [],
+            'http_status': 503,
+        }
+
+    citations = '; '.join(
+        f"{source['module_title']} (slide {source['slide_number']})"
+        for source in sources
+    )
+    reply += f"\n\n**Source:** {citations}."
+    if is_test_content:
+        reply += '\n\n**Pending pediatrician review - local test content only.**'
+    return {
+        'ok': True,
+        'text': reply,
+        'shortcuts': shortcuts,
+        'actions': [],
+    }
+
+
+def match_bot_intent(text):
+    """Keep the existing three-value response contract for older callers."""
+    response = _build_bot_response(text)
+    return response['text'], response['shortcuts'], response['actions']
 
 
 @chat_bp.route('/bot', methods=['POST'])
@@ -854,16 +1001,11 @@ def bot_reply():
     if not text:
         return jsonify({'error': 'Message text is required'}), 400
 
-    reply_text, shortcuts, actions = match_bot_intent(text)
-    degraded = reply_text.startswith("👋 **Hi! I'm your PaPrep Assistant.**") and 'trouble connecting' in reply_text
-
-    return jsonify({
-        'ok': True,
+    response = _build_bot_response(text)
+    http_status = response.pop('http_status', 200)
+    response.update({
         'sender': 'assistant',
-        'text': reply_text,
-        'degraded': degraded,
-        'shortcuts': shortcuts,
-        'actions': actions,
-        'auto_redirect': reply_text.startswith('I can help you use **'),
+        'auto_redirect': response['text'].startswith('I can help you find **'),
         'created_at': datetime.utcnow().isoformat()
     })
+    return jsonify(response), http_status
