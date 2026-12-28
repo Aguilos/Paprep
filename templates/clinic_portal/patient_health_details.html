@@ -67,6 +67,27 @@
   </div>
   <div class="col-lg-6">
     <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white fw-semibold">
+        <i class="bi bi-clipboard2-pulse me-2 text-primary"></i>
+        Combined symptom reports{% if common_ailment_total > 30 %}<div class="small text-muted fw-normal mt-1">Showing the newest 30 of {{ common_ailment_total }} entries.</div>{% endif %}
+      </div>
+      <div class="card-body">
+        {% for report in common_ailment_logs %}
+        <div class="border-bottom py-2">
+          <strong>{{ report.symptom_labels|join(', ') }}</strong>
+          <span class="text-muted small ms-2">{{ format_manila_time(report.recorded_at) }}</span>
+          <div class="small text-muted">
+            Duration: {{ report.duration_days }} day(s) · Severity: {{ report.severity|title }}
+            · Temperature: {{ report.display_value }}
+            {% if report.dehydration_signs != 'none' %} · Dehydration: {{ report.dehydration_signs|title }}{% endif %}
+          </div>
+        </div>
+        {% else %}<p class="text-muted mb-0">No combined symptom reports recorded.</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm h-100">
       <div class="card-header bg-white fw-semibold"><i class="bi bi-clipboard2-heart me-2 text-success"></i>Health checklist history{% if checklist_total > 30 %}<div class="small text-muted fw-normal mt-1">Showing the newest 30 of {{ checklist_total }} entries.</div>{% endif %}</div>
       <div class="card-body">
         {% for record in checklist_history %}

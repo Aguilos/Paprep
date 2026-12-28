@@ -239,6 +239,120 @@ def _migrate_postgresql_nullable_fever_temperatures(engine):
             )
 
 
+def _migrate_postgresql_common_ailment_rls(engine):
+    from sqlalchemy import text
+
+    with engine.begin() as connection:
+        connection.execute(text(
+            'ALTER TABLE public.common_ailment_logs ENABLE ROW LEVEL SECURITY'
+        ))
+        connection.execute(text(
+            'ALTER TABLE public.common_ailment_logs FORCE ROW LEVEL SECURITY'
+        ))
+        connection.execute(text(
+            'REVOKE ALL ON TABLE public.common_ailment_logs FROM PUBLIC'
+        ))
+        connection.execute(text(
+            'REVOKE ALL ON SEQUENCE '
+            'public.common_ailment_logs_id_seq FROM PUBLIC'
+        ))
+        authenticated_role_exists = False
+        for role in ('anon', 'authenticated'):
+            role_exists = connection.execute(
+                text('SELECT 1 FROM pg_roles WHERE rolname = :role'),
+                {'role': role},
+            ).first()
+            if role_exists:
+                if role == 'authenticated':
+                    authenticated_role_exists = True
+                connection.exec_driver_sql(
+                    f'REVOKE ALL ON TABLE public.common_ailment_logs FROM {role}'
+                )
+                connection.exec_driver_sql(
+                    'REVOKE ALL ON SEQUENCE '
+                    f'public.common_ailment_logs_id_seq FROM {role}'
+                )
+        if not authenticated_role_exists:
+            raise RuntimeError(
+                'PostgreSQL RLS requires the authenticated database role.'
+            )
+        can_assume_authenticated = connection.execute(text(
+            "SELECT pg_has_role(current_user, 'authenticated', 'MEMBER')"
+        )).scalar()
+        if not can_assume_authenticated:
+            raise RuntimeError(
+                'The application database role must be a member of authenticated '
+                'to enforce common-ailment row security.'
+            )
+
+        connection.execute(
+            text("SELECT pg_advisory_xact_lock(hashtext('paprep.common_ailment_rls'))")
+        )
+        policy_names = {
+            row[0] for row in connection.execute(text(
+                "SELECT policyname FROM pg_policies "
+                "WHERE schemaname = 'public' AND tablename = 'common_ailment_logs'"
+            )).all()
+        }
+        if 'common_ailment_logs_parent_access' not in policy_names:
+            connection.execute(text("""
+                CREATE POLICY common_ailment_logs_parent_access
+                ON public.common_ailment_logs
+                FOR ALL TO authenticated
+                USING (
+                    user_id = NULLIF(current_setting('app.user_id', true), '')::INTEGER
+                    AND EXISTS (
+                        SELECT 1
+                        FROM public.child_profiles AS child
+                        WHERE child.id = common_ailment_logs.child_id
+                          AND child.user_id = common_ailment_logs.user_id
+                    )
+                )
+                WITH CHECK (
+                    user_id = NULLIF(current_setting('app.user_id', true), '')::INTEGER
+                    AND EXISTS (
+                        SELECT 1
+                        FROM public.child_profiles AS child
+                        WHERE child.id = common_ailment_logs.child_id
+                          AND child.user_id = common_ailment_logs.user_id
+                    )
+                )
+            """))
+        connection.execute(text(
+            'ALTER POLICY common_ailment_logs_parent_access '
+            'ON public.common_ailment_logs TO authenticated'
+        ))
+        connection.execute(text(
+            'GRANT SELECT, INSERT, UPDATE, DELETE '
+            'ON TABLE public.common_ailment_logs TO authenticated'
+        ))
+        connection.execute(text(
+            'GRANT USAGE ON SEQUENCE '
+            'public.common_ailment_logs_id_seq TO authenticated'
+        ))
+        if 'common_ailment_logs_clinic_read' not in policy_names:
+            connection.execute(text("""
+                CREATE POLICY common_ailment_logs_clinic_read
+                ON public.common_ailment_logs
+                FOR SELECT TO authenticated
+                USING (
+                    EXISTS (
+                        SELECT 1
+                        FROM public.clinic_registrations AS registration
+                        JOIN public.clinics AS clinic
+                          ON clinic.id = registration.clinic_id
+                        WHERE registration.user_id = common_ailment_logs.user_id
+                          AND clinic.clinic_account_id =
+                              NULLIF(current_setting('app.clinic_account_id', true), '')::INTEGER
+                    )
+                )
+            """))
+        connection.execute(text(
+            'ALTER POLICY common_ailment_logs_clinic_read '
+            'ON public.common_ailment_logs TO authenticated'
+        ))
+
+
 def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
@@ -324,6 +438,8 @@ def create_app():
         db.create_all()
         if db.engine.dialect.name == 'sqlite':
             _migrate_sqlite_nullable_fever_temperatures(db.engine)
+        elif db.engine.dialect.name == 'postgresql':
+            _migrate_postgresql_common_ailment_rls(db.engine)
         try:
             from sqlalchemy import text, or_
             migrations = [

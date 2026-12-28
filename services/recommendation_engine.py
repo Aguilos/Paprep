@@ -147,8 +147,10 @@ def _infer_fever_duration_days(fever_readings, now):
     """Infer fever span in days from recent logged readings (last 7 days)."""
     recent = [
         r for r in fever_readings
-        if r.value_celsius is not None
-        and r.value_celsius >= 37.8
+        if (
+            (r.value_celsius is not None and r.value_celsius >= 37.8)
+            or getattr(r, 'fever_present', False)
+        )
         and (now - r.recorded_at).total_seconds() <= 7 * 86400
     ]
     if not recent:
@@ -180,12 +182,17 @@ def _assess_fever(child_age_months, readings, now):
         for field, label in FEVER_WARNING_FIELDS
         if getattr(reading, field, False)
     ))
-    temperature_readings = [reading for reading in readings if reading.value_celsius is not None]
     cutoff_24h = now - timedelta(hours=24)
     recent_24h_count = sum(
-        1 for reading in temperature_readings
-        if reading.value_celsius >= 38.0 and reading.recorded_at >= cutoff_24h
+        1 for reading in readings
+        if (
+            (reading.value_celsius is not None and reading.value_celsius >= 38.0)
+            or getattr(reading, 'fever_present', False)
+        ) and reading.recorded_at >= cutoff_24h
     )
+    temperature_readings = [
+        reading for reading in readings if reading.value_celsius is not None
+    ]
 
     if red_flags:
         return {
@@ -346,6 +353,7 @@ def extract_child_features(
     fever_readings=None,
     resp_episodes=None,
     diarr_episodes=None,
+    common_ailment_logs=None,
     checklists=None,
     module_progress=None,
 ):
@@ -357,6 +365,13 @@ def extract_child_features(
     now = now or datetime.utcnow()
     window_14d = now - timedelta(days=14)
     window_7d_date = (now - timedelta(days=6)).date()
+    common_history_provided = all(
+        records is not None
+        for records in (fever_readings, resp_episodes, diarr_episodes)
+    )
+    legacy_fever_readings = fever_readings
+    legacy_resp_episodes = resp_episodes
+    legacy_diarr_episodes = diarr_episodes
 
     if fever_readings is None:
         from models import FeverReading
@@ -379,6 +394,81 @@ def extract_child_features(
             DiarrheaEpisode.recorded_at >= window_14d,
         ).order_by(DiarrheaEpisode.recorded_at.desc(), DiarrheaEpisode.id.desc()).all()
 
+    if common_ailment_logs is None:
+        if common_history_provided:
+            common_ailment_logs = []
+        else:
+            from models import CommonAilmentLog
+            if user and getattr(user, 'is_authenticated', False):
+                from services.rls_context import (
+                    common_ailment_rls_role,
+                    set_common_ailment_rls_context,
+                )
+                set_common_ailment_rls_context(user_id=user.id)
+                with common_ailment_rls_role():
+                    common_ailment_logs = CommonAilmentLog.query.filter(
+                        CommonAilmentLog.child_id == child.id,
+                        CommonAilmentLog.recorded_at >= window_14d,
+                    ).order_by(
+                        CommonAilmentLog.recorded_at.desc(),
+                        CommonAilmentLog.id.desc(),
+                    ).all()
+            else:
+                common_ailment_logs = []
+
+    legacy_fever_readings = fever_readings
+    legacy_resp_episodes = resp_episodes
+    legacy_diarr_episodes = diarr_episodes
+
+    common_ailment_logs = list(common_ailment_logs)
+
+    def has_symptom(record, key):
+        return getattr(record, 'has_symptom', lambda _key: False)(key)
+
+    from models import FEVER_WARNING_FIELDS
+
+    def is_fever_event(record):
+        return (
+            (record.value_celsius is not None and record.value_celsius >= 37.8)
+            or getattr(record, 'fever_present', False)
+            or any(getattr(record, field, False) for field, _ in FEVER_WARNING_FIELDS)
+        )
+
+    common_fever_logs = [
+        log for log in common_ailment_logs
+        if log.value_celsius is not None
+        or log.fever_present
+        or any(getattr(log, field, False) for field, _ in FEVER_WARNING_FIELDS)
+    ]
+    def record_sort_key(record):
+        return record.recorded_at, getattr(record, 'id', None) or 0
+
+    fever_readings = sorted(
+        list(fever_readings) + common_fever_logs,
+        key=record_sort_key,
+        reverse=True,
+    )
+    resp_episodes = sorted(
+        list(resp_episodes) + [
+            log for log in common_ailment_logs
+            if has_symptom(log, 'cough')
+            or has_symptom(log, 'runny_stuffy_nose')
+            or has_symptom(log, 'sore_throat')
+        ],
+        key=record_sort_key,
+        reverse=True,
+    )
+    diarr_episodes = sorted(
+        list(diarr_episodes) + [
+            log for log in common_ailment_logs
+            if has_symptom(log, 'diarrhea')
+            or log.blood_present
+            or log.dehydration_signs != 'none'
+        ],
+        key=record_sort_key,
+        reverse=True,
+    )
+
     if checklists is None:
         from models import HealthChecklist
         checklists = HealthChecklist.query.filter(
@@ -397,8 +487,16 @@ def extract_child_features(
     age_months = int(getattr(child, 'age_months', 24) or 0)
     age_short = _format_short_age(age_months)
 
-    cough_eps = [e for e in resp_episodes if e.symptom_type == 'cough']
-    cold_eps = [e for e in resp_episodes if e.symptom_type != 'cough']
+    cough_eps = [
+        episode for episode in resp_episodes
+        if episode.symptom_type == 'cough' or has_symptom(episode, 'cough')
+    ]
+    cold_eps = [
+        episode for episode in resp_episodes
+        if episode.symptom_type != 'cough'
+        or has_symptom(episode, 'runny_stuffy_nose')
+        or has_symptom(episode, 'sore_throat')
+    ]
 
     latest_fever = fever_readings[0] if fever_readings else None
     temperature_readings = [reading for reading in fever_readings if reading.value_celsius is not None]
@@ -431,14 +529,34 @@ def extract_child_features(
                 interest_weights[cat] += 6.0
 
     # Active 72-hour window counts + 14-day history counts
-    cutoff_72h = now - timedelta(hours=72)
-    fever_72h = [
-        r for r in temperature_readings
-        if r.recorded_at >= cutoff_72h and r.value_celsius >= 37.8
-    ]
+    cutoff_72h = now - timedelta(hours=SAFETY_GATE_WINDOW_HOURS)
     cough_72h = [e for e in cough_eps if e.recorded_at >= cutoff_72h]
     cold_72h = [e for e in cold_eps if e.recorded_at >= cutoff_72h]
     diarr_72h = [e for e in diarr_episodes if e.recorded_at >= cutoff_72h]
+    fever_14d = [record for record in fever_readings if is_fever_event(record)]
+    fever_72h = [
+        record for record in fever_14d if record.recorded_at >= cutoff_72h
+    ]
+    active_common_ailment_logs = [
+        log for log in common_ailment_logs
+        if log.recorded_at >= cutoff_72h
+    ]
+
+    def event_id(record):
+        return getattr(record, 'id', None) or id(record)
+
+    illness_event_keys = {
+        ('fever', event_id(reading))
+        for reading in legacy_fever_readings
+        if is_fever_event(reading)
+    }
+    illness_event_keys.update(
+        ('respiratory', event_id(episode)) for episode in legacy_resp_episodes
+    )
+    illness_event_keys.update(
+        ('diarrhea', event_id(episode)) for episode in legacy_diarr_episodes
+    )
+    illness_event_keys.update(('common', event_id(log)) for log in common_ailment_logs)
 
     return {
         'child_name': getattr(child, 'name', 'Your child'),
@@ -452,7 +570,7 @@ def extract_child_features(
             'latest_temperature': latest_temperature,
             'active_red_flags': fever_assess['active_red_flags'],
             'active_temperature_alerts': temperature_alerts,
-            'count_14d': len([r for r in temperature_readings if r.value_celsius >= 37.8]),
+            'count_14d': len(fever_14d),
             'count_72h': len(fever_72h),
             'count_24h': fever_assess['recent_24h_fever_count'],
             'peak_c': max((r.value_celsius for r in temperature_readings), default=None),
@@ -480,6 +598,15 @@ def extract_child_features(
             'count_72h': len(diarr_72h),
             'assessment': diarr_assess,
             'recency': _recency_decay(latest_diarr.recorded_at, now) if latest_diarr else 0.0,
+        },
+        'legacy_resp_episodes': legacy_resp_episodes,
+        'legacy_diarr_episodes': legacy_diarr_episodes,
+        'active_common_ailment_logs': active_common_ailment_logs,
+        'illness_log_count_14d': len(illness_event_keys),
+        'active_symptoms': {
+            symptom
+            for log in common_ailment_logs
+            for symptom in (log.symptoms or [])
         },
         'checklist': checklist_assess,
         'interest_weights': interest_weights,
@@ -517,26 +644,64 @@ def evaluate_safety_rules(features):
             })
         pinned_topics.append('fever')
 
-    for key in ('cough', 'colds'):
-        ep = features[key]['latest']
-        if ep and ep.recorded_at >= cutoff_72h:
-            assess = features[key]['assessment']
-            if assess['level'] == 'emergency' and assess['trigger']:
-                triggers.append({
-                    'condition': key,
-                    'rule': assess['trigger'],
-                    'detail': f"{ep.symptom_type} for {ep.duration_days} day{'s' if ep.duration_days != 1 else ''} ({features['age_short']})",
-                })
-                pinned_topics.append(key)
+    for ep in features.get('legacy_resp_episodes', []):
+        if ep.recorded_at < cutoff_72h:
+            continue
+        assess = _assess_respiratory(ep)
+        if assess['level'] == 'emergency' and assess['trigger']:
+            condition = 'cough' if ep.symptom_type == 'cough' else 'colds'
+            triggers.append({
+                'condition': condition,
+                'rule': assess['trigger'],
+                'detail': f"{ep.symptom_type} for {ep.duration_days} day{'s' if ep.duration_days != 1 else ''} ({features['age_short']})",
+            })
+            pinned_topics.append(condition)
 
-    diarr_ep = features['diarrhea']['latest']
-    if diarr_ep and diarr_ep.recorded_at >= cutoff_72h:
-        d_assess = features['diarrhea']['assessment']
-        if d_assess['level'] == 'emergency' and d_assess['trigger']:
+    for ep in features.get('legacy_diarr_episodes', []):
+        if ep.recorded_at < cutoff_72h:
+            continue
+        assess = _assess_diarrhea(ep)
+        if assess['level'] == 'emergency' and assess['trigger']:
             triggers.append({
                 'condition': 'diarrhea',
-                'rule': d_assess['trigger'],
-                'detail': f"diarrhea {diarr_ep.episodes_per_day}/day for {diarr_ep.duration_days} day{'s' if diarr_ep.duration_days != 1 else ''} ({features['age_short']})",
+                'rule': assess['trigger'],
+                'detail': f"diarrhea {ep.episodes_per_day}/day for {ep.duration_days} day{'s' if ep.duration_days != 1 else ''} ({features['age_short']})",
+            })
+            pinned_topics.append('diarrhea')
+
+    from models import FEVER_WARNING_FIELDS
+    for log in features.get('active_common_ailment_logs', []):
+        selected = set(log.symptoms or [])
+        for field, label in FEVER_WARNING_FIELDS:
+            if getattr(log, field, False):
+                triggers.append({
+                    'condition': 'fever',
+                    'rule': label,
+                    'detail': f"{label} reported ({features['age_short']})",
+                })
+                pinned_topics.append('fever')
+        if log.difficulty_breathing:
+            condition = (
+                'cough' if 'cough' in selected else
+                'colds' if selected & {'runny_stuffy_nose', 'sore_throat'} else
+                'cough'
+            )
+            triggers.append({
+                'condition': condition,
+                'rule': 'difficulty breathing',
+                'detail': f"difficulty breathing with reported symptoms for {log.duration_days} day{'s' if log.duration_days != 1 else ''} ({features['age_short']})",
+            })
+            pinned_topics.append(condition)
+        diarrhea_emergency_rules = []
+        if log.blood_present:
+            diarrhea_emergency_rules.append('blood in stool')
+        if log.dehydration_signs == 'severe':
+            diarrhea_emergency_rules.append('severe dehydration signs')
+        for rule in diarrhea_emergency_rules:
+            triggers.append({
+                'condition': 'diarrhea',
+                'rule': rule,
+                'detail': f"{rule} ({log.episodes_per_day}/day for {log.duration_days} day{'s' if log.duration_days != 1 else ''}, {features['age_short']})",
             })
             pinned_topics.append('diarrhea')
 
@@ -999,7 +1164,10 @@ def score_article(article, features, condition_scores, safety_alert=None):
     if chk['sleep_gap'] and 'sleep_gap' in tags:
         history_pts += 12.0
         matched_cues.append('sleep checklist gap')
-    recurrence_count = sum(features[k]['count_14d'] for k in ('fever', 'cough', 'colds', 'diarrhea'))
+    recurrence_count = features.get(
+        'illness_log_count_14d',
+        sum(features[k]['count_14d'] for k in ('fever', 'cough', 'colds', 'diarrhea')),
+    )
     if recurrence_count >= 2 and 'recurrent' in tags:
         history_pts += 10.0
 

@@ -6,475 +6,228 @@
 <div class="page-container">
   <div class="disclaimer-banner">
     <div class="disclaimer-icon"><i class="bi bi-shield-exclamation"></i></div>
-    <div class="disclaimer-text"><strong>Medical Disclaimer:</strong> {{ disclaimer }}</div>
+    <div class="disclaimer-text">
+      <strong>Medical guide, not a diagnosis:</strong>
+      {{ disclaimer }}
+    </div>
   </div>
 
-  <!-- Tab navigation + History button row -->
-  <div class="d-flex align-items-center flex-wrap gap-2 mb-4 mt-3">
-    <ul class="nav nav-pills gap-2 flex-grow-1" id="trackerTabs" role="tablist">
-      <li class="nav-item" role="presentation">
-        <button class="nav-link {% if active_tab == 'fever' %}active{% endif %}" id="tab-fever-btn"
-          data-bs-toggle="pill" data-bs-target="#tab-fever" type="button" role="tab"
-          aria-controls="tab-fever" aria-selected="{{ 'true' if active_tab == 'fever' else 'false' }}">
-          <i class="bi bi-thermometer-half me-1"></i> Fever
-        </button>
-      </li>
-      <li class="nav-item" role="presentation">
-        <button class="nav-link {% if active_tab == 'cough' %}active{% endif %}" id="tab-cough-btn"
-          data-bs-toggle="pill" data-bs-target="#tab-cough" type="button" role="tab"
-          aria-controls="tab-cough" aria-selected="{{ 'true' if active_tab == 'cough' else 'false' }}">
-          <i class="bi bi-lungs me-1"></i> Cough
-        </button>
-      </li>
-      <li class="nav-item" role="presentation">
-        <button class="nav-link {% if active_tab == 'colds' %}active{% endif %}" id="tab-colds-btn"
-          data-bs-toggle="pill" data-bs-target="#tab-colds" type="button" role="tab"
-          aria-controls="tab-colds" aria-selected="{{ 'true' if active_tab == 'colds' else 'false' }}">
-          <i class="bi bi-moisture me-1"></i> Colds
-        </button>
-      </li>
-      <li class="nav-item" role="presentation">
-        <button class="nav-link {% if active_tab == 'diarrhea' %}active{% endif %}" id="tab-diarrhea-btn"
-          data-bs-toggle="pill" data-bs-target="#tab-diarrhea" type="button" role="tab"
-          aria-controls="tab-diarrhea" aria-selected="{{ 'true' if active_tab == 'diarrhea' else 'false' }}">
-          <i class="bi bi-droplet-half me-1"></i> Diarrhea
-        </button>
-      </li>
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mt-3 mb-4">
+    <div>
+      <h4 class="mb-1">How is {{ active_child.name }} feeling?</h4>
+      <p class="text-muted mb-0">Select every symptom that applies. You do not need to identify an illness.</p>
+    </div>
+    <a class="btn btn-outline-primary" href="{{ clinic_contact_url }}">
+      <i class="bi bi-hospital me-2"></i>Contact clinic
+    </a>
+  </div>
+
+  <div class="alert alert-info py-2" role="note">
+    <strong>Recommendation method:</strong>
+    Safety-Gated Multi-Factor Weighted Scoring ranks care topics using age, selected symptoms,
+    parent-assessed severity, duration, and past logs. Fixed emergency rules run first and override
+    the scores. This is a weighted algorithm, not a trained machine-learning model or a diagnosis.
+  </div>
+
+  <section class="symptom-panel mb-4">
+    <div class="symptom-panel-header">
+      <i class="bi bi-clipboard2-pulse me-2"></i>
+      <h5 class="mb-0">One symptom checklist</h5>
+    </div>
+    <form method="POST" class="symptom-panel-body" id="commonAilmentForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="_form_type" value="common_ailment">
+      <input type="hidden" name="submission_token" value="{{ submission_token }}">
+
+      <fieldset class="mb-4">
+        <legend class="form-label fw-semibold">Symptoms</legend>
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-2">
+          {% for key, label in [
+            ('fever', 'Fever or feels hot'),
+            ('cough', 'Cough'),
+            ('runny_stuffy_nose', 'Runny or stuffy nose (colds)'),
+            ('sore_throat', 'Sore throat'),
+            ('wheezing', 'Wheezing'),
+            ('difficulty_breathing', 'Difficulty breathing'),
+            ('diarrhea', 'Loose or watery stool / diarrhea'),
+            ('vomiting', 'Vomiting'),
+            ('feeding_difficulty', 'Feeding or drinking less than usual'),
+            ('bowel_changes', 'Other bowel movement changes'),
+            ('continuous_crying', 'Nonstop or continuous crying'),
+            ('trapped_wind', 'Gas or trapped wind (kabag)'),
+            ('hard_swollen_tummy', 'Hard, swollen, or bloated tummy'),
+          ] %}
+          <div class="col">
+            <div class="form-check border rounded p-2 ps-5 h-100">
+              <input class="form-check-input" type="checkbox" name="symptoms" value="{{ key }}" id="symptom_{{ key }}">
+              <label class="form-check-label" for="symptom_{{ key }}">{{ label }}</label>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      <div class="row g-3 mb-4">
+        <div class="col-md-4">
+          <label class="form-label fw-semibold" for="severity">Parent-assessed severity</label>
+          <select class="form-select" name="severity" id="severity" required>
+            <option value="">Select severity</option>
+            <option value="mild">Mild</option>
+            <option value="moderate">Moderate</option>
+            <option value="severe">Severe</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold" for="duration_days">Duration (days)</label>
+          <input class="form-control" type="number" name="duration_days" id="duration_days" min="1" max="365" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold" for="temperature_value">Temperature, if known</label>
+          <div class="input-group">
+            <input class="form-control" type="number" name="value" id="temperature_value" min="30" max="113" step="0.1" placeholder="Optional">
+            <select class="form-select" name="unit" aria-label="Temperature unit" style="max-width:90px">
+              <option value="C">°C</option>
+              <option value="F">°F</option>
+            </select>
+          </div>
+          <small class="form-text">A blank value stays unknown; it is never treated as zero or normal.</small>
+        </div>
+      </div>
+
+      <fieldset class="border border-warning-subtle rounded p-3 mb-4">
+        <legend class="float-none w-auto px-2 fs-6 fw-semibold">Diarrhea and hydration details</legend>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label" for="diarrhea_episodes_per_day">Loose stools per day, if applicable</label>
+            <input class="form-control" type="number" name="diarrhea_episodes_per_day" id="diarrhea_episodes_per_day" min="1" max="100">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="diarrhea_consistency">Stool consistency, if applicable</label>
+            <select class="form-select" name="diarrhea_consistency" id="diarrhea_consistency">
+              <option value="">Not recorded</option>
+              <option value="loose">Loose</option>
+              <option value="watery">Watery</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="dehydration_signs">Dehydration signs noticed</label>
+            <select class="form-select" name="dehydration_signs" id="dehydration_signs" required>
+              <option value="none">None noticed</option>
+              <option value="mild">Mild</option>
+              <option value="moderate">Moderate</option>
+              <option value="severe">Severe</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="symptoms" value="blood_in_stool" id="symptom_blood_in_stool">
+              <label class="form-check-label text-danger fw-semibold" for="symptom_blood_in_stool">Blood in stool</label>
+            </div>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="border border-danger-subtle rounded p-3 mb-4">
+        <legend class="float-none w-auto px-2 fs-6 fw-semibold text-danger">Emergency warning signs</legend>
+        <p class="small text-danger">If any sign below is present, seek emergency care now. Do not wait to finish logging.</p>
+        <div class="row row-cols-1 row-cols-md-2 g-2">
+          {% for key, label in [
+            ('non_blanching_rash', 'Non-blanching rash (does not fade when pressed)'),
+            ('bulging_soft_spot', 'Bulging soft spot on a baby’s head'),
+            ('neck_stiffness', 'Neck stiffness'),
+            ('seizure', 'Seizure or convulsion'),
+          ] %}
+          <div class="col">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="symptoms" value="{{ key }}" id="warning_{{ key }}">
+              <label class="form-check-label" for="warning_{{ key }}">{{ label }}</label>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      <button class="btn btn-primary" type="submit">
+        <i class="bi bi-check2-circle me-2"></i>Get guidance
+      </button>
+    </form>
+  </section>
+
+  {% if scored_recs.safety_alert %}
+  <div class="rec-safety-banner mb-4" role="alert" aria-live="assertive">
+    <div class="rec-safety-banner-title">
+      <i class="bi bi-exclamation-octagon-fill"></i>
+      <span>{{ scored_recs.safety_alert.title }}</span>
+    </div>
+    <div class="small">{{ scored_recs.safety_alert.summary }}</div>
+    <ul class="rec-safety-banner-actions">
+      {% for action in scored_recs.safety_alert.actions %}<li>{{ action }}</li>{% endfor %}
     </ul>
-
-    <!-- History button — right side of the tab row -->
-    <button type="button"
-            class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1 flex-shrink-0"
-            id="historyNavBtn"
-            title="View symptom history">
-      <i class="bi bi-clock-history"></i>
-      <span>History</span>
-    </button>
   </div>
+  {% endif %}
 
-  <div class="tab-content" id="trackerTabContent">
-
-    <!-- ============================================================
-         FEVER TAB
-         ============================================================ -->
-    <div class="tab-pane fade {% if active_tab == 'fever' %}show active{% endif %}" id="tab-fever" role="tabpanel"
-      aria-labelledby="tab-fever-btn">
-      <div class="row g-4 mt-1">
-        <div class="col-lg-5">
-          <section class="symptom-panel">
-            <div class="symptom-panel-header">
-              <i class="bi bi-thermometer-half me-2"></i>
-              <h5 class="mb-0">Log a temperature for {{ active_child.name }}</h5>
-            </div>
-            <form method="POST" class="symptom-panel-body">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <input type="hidden" name="_form_type" value="fever">
-              <div class="mb-3">
-                <label class="form-label fw-semibold">Temperature <small class="text-muted">(optional only when a warning sign is selected)</small></label>
-                <div class="input-group">
-                  <input type="number" name="value" class="form-control" min="30" max="113" step="0.1"
-                    placeholder="e.g. 38.2">
-                  <select name="unit" class="form-select" style="max-width:90px">
-                    <option value="C">°C</option>
-                    <option value="F">°F</option>
-                  </select>
-                </div>
-              </div>
-              <div class="mb-3">
-                <label class="form-label fw-semibold">Method <small class="text-muted">(optional)</small></label>
-                <select name="method" class="form-select">
-                  <option value="">Not specified</option>
-                  <option value="oral">Oral</option>
-                  <option value="ear">Ear</option>
-                  <option value="forehead">Forehead</option>
-                  <option value="armpit">Armpit</option>
-                </select>
-              </div>
-              <div class="mb-3">
-                <label class="form-label fw-semibold">Date and time</label>
-                <input type="datetime-local" name="recorded_at" class="form-control">
-              </div>
-              <div class="mb-3 p-2 rounded border border-danger-subtle bg-danger-subtle bg-opacity-25">
-                <div class="form-label fw-semibold text-danger mb-1">
-                  <i class="bi bi-exclamation-triangle-fill me-1"></i>Emergency Warning Signs (if present)
-                </div>
-                <p class="small text-danger mb-2">
-                  If any sign below is present, seek emergency care now (call 911 / 112 or go to the nearest ER) and do not wait to finish logging.
-                </p>
-                <div class="form-check mb-1">
-                  <input class="form-check-input" type="checkbox" name="non_blanching_rash" id="non_blanching_rash_fever">
-                  <label class="form-check-label small" for="non_blanching_rash_fever">Non-blanching rash (does not fade when pressed with a clear glass)</label>
-                </div>
-                <div class="form-check mb-1">
-                  <input class="form-check-input" type="checkbox" name="bulging_soft_spot" id="bulging_soft_spot_fever">
-                  <label class="form-check-label small" for="bulging_soft_spot_fever">Bulging soft spot on baby's head (fontanelle)</label>
-                </div>
-                <div class="form-check mb-1">
-                  <input class="form-check-input" type="checkbox" name="neck_stiffness" id="neck_stiffness_fever">
-                  <label class="form-check-label small" for="neck_stiffness_fever">Neck stiffness</label>
-                </div>
-                <div class="form-check">
-                  <input class="form-check-input" type="checkbox" name="seizure" id="seizure_fever">
-                  <label class="form-check-label small" for="seizure_fever">Any seizure / convulsion</label>
-                </div>
-              </div>
-              <button class="btn btn-primary w-100" type="submit">
-                <i class="bi bi-plus-circle me-2"></i>Save Reading
-              </button>
-            </form>
-          </section>
-        </div>
-
-        <div class="col-lg-7">
-          <section class="results-panel">
-            <div class="d-flex align-items-center gap-2 mb-3">
-              <h5 class="mb-0">Latest guidance</h5>
-              <span class="badge severity-{{ guidance.severity }} ms-auto">{{ guidance.severity|title }}</span>
-            </div>
-            <h6>{{ guidance.title }}</h6>
-            <p>{{ guidance.message }}</p>
-            {% if guidance.actions %}
-            <ul class="rec-actions">{% for action in guidance.actions %}<li>{{ action }}</li>{% endfor %}</ul>
-            {% endif %}
-            <div class="rec-disclaimer"><strong>Medical Disclaimer:</strong> {{ disclaimer }}</div>
-            <div class="small text-muted mt-2"><strong>Guidance source:</strong> {{ guidance_source }}</div>
-          </section>
-        </div>
-      </div>
+  {% if guidance %}
+  <section class="results-panel mb-4" id="trackerResult" aria-live="polite">
+    <div class="d-flex align-items-center gap-2 mb-3">
+      <h5 class="mb-0">{% if latest_common_log %}Guidance for this report{% else %}Guidance for recent tracker entries{% endif %}</h5>
+      <span class="badge severity-{{ guidance.severity }} ms-auto">{{ guidance.severity|title }}</span>
     </div>
-
-    <!-- ============================================================
-         COUGH TAB
-         ============================================================ -->
-    <div class="tab-pane fade {% if active_tab == 'cough' %}show active{% endif %}" id="tab-cough" role="tabpanel"
-      aria-labelledby="tab-cough-btn">
-      <div class="row g-4 mt-1">
-        <div class="col-lg-5">
-          <section class="symptom-panel">
-            <div class="symptom-panel-header">
-              <i class="bi bi-lungs me-2"></i>
-              <h5 class="mb-0">Log cough symptoms for {{ active_child.name }}</h5>
-            </div>
-            <form method="POST" class="symptom-panel-body">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <input type="hidden" name="_form_type" value="cough">
-              <input type="hidden" name="symptom_type" value="cough">
-              <div class="mb-3">
-                <label class="form-label fw-semibold">Severity</label>
-                <select name="severity" class="form-select" required>
-                  <option value="mild">Mild</option>
-                  <option value="moderate">Moderate</option>
-                  <option value="severe">Severe</option>
-                </select>
-              </div>
-              <div class="mb-3">
-                <label class="form-label fw-semibold">Duration (days)</label>
-                <input type="number" name="duration_days" class="form-control" min="1" max="365" required>
-              </div>
-              <div class="form-check mb-2">
-                <input class="form-check-input" type="checkbox" name="fever_present" id="fever_present_cough">
-                <label class="form-check-label" for="fever_present_cough">Fever present</label>
-              </div>
-              <div class="form-check mb-2">
-                <input class="form-check-input" type="checkbox" name="wheezing" id="wheezing_cough">
-                <label class="form-check-label" for="wheezing_cough">Wheezing</label>
-              </div>
-              <div class="form-check mb-3">
-                <input class="form-check-input" type="checkbox" name="difficulty_breathing" id="difficulty_breathing_cough">
-                <label class="form-check-label" for="difficulty_breathing_cough">Difficulty breathing</label>
-              </div>
-              <div class="mb-3">
-                <label class="form-label fw-semibold">Date and time</label>
-                <input type="datetime-local" name="recorded_at" class="form-control">
-              </div>
-              <div class="mb-3 p-2 rounded border border-danger-subtle bg-danger-subtle bg-opacity-25">
-                <div class="form-label fw-semibold text-danger mb-1">
-                  <i class="bi bi-exclamation-triangle-fill me-1"></i>Emergency Warning Signs (if present)
-                </div>
-                <p class="small text-danger mb-2">
-                  If any sign below is present, seek emergency care now (call 911 / 112 or go to the nearest ER) and do not wait to finish logging.
-                </p>
-                <div class="form-check mb-1">
-                  <input class="form-check-input" type="checkbox" name="non_blanching_rash" id="non_blanching_rash_cough">
-                  <label class="form-check-label small" for="non_blanching_rash_cough">Non-blanching rash (does not fade when pressed with a clear glass)</label>
-                </div>
-                <div class="form-check mb-1">
-                  <input class="form-check-input" type="checkbox" name="bulging_soft_spot" id="bulging_soft_spot_cough">
-                  <label class="form-check-label small" for="bulging_soft_spot_cough">Bulging soft spot on baby's head (fontanelle)</label>
-                </div>
-                <div class="form-check mb-1">
-                  <input class="form-check-input" type="checkbox" name="neck_stiffness" id="neck_stiffness_cough">
-                  <label class="form-check-label small" for="neck_stiffness_cough">Neck stiffness</label>
-                </div>
-                <div class="form-check">
-                  <input class="form-check-input" type="checkbox" name="seizure" id="seizure_cough">
-                  <label class="form-check-label small" for="seizure_cough">Any seizure / convulsion</label>
-                </div>
-              </div>
-              <button class="btn btn-primary w-100" type="submit">
-                <i class="bi bi-plus-circle me-2"></i>Save Cough Episode
-              </button>
-            </form>
-          </section>
-        </div>
-
-        <div class="col-lg-7">
-          <section class="results-panel">
-            <div class="d-flex align-items-center gap-2 mb-3">
-              <h5 class="mb-0">Latest guidance</h5>
-              <span class="badge severity-{{ resp_guidance.severity }} ms-auto">{{ resp_guidance.severity|title }}</span>
-            </div>
-            <h6>{{ resp_guidance.title }}</h6>
-            <p>{{ resp_guidance.message }}</p>
-            {% if resp_guidance.actions %}
-            <ul class="rec-actions">{% for action in resp_guidance.actions %}<li>{{ action }}</li>{% endfor %}</ul>
-            {% endif %}
-            <div class="rec-disclaimer"><strong>Medical Disclaimer:</strong> {{ disclaimer }}</div>
-            <div class="small text-muted mt-2"><strong>Guidance source:</strong> {{ guidance_source }}</div>
-          </section>
-        </div>
-      </div>
-    </div>
-
-    <!-- ============================================================
-         COLDS TAB
-         ============================================================ -->
-    <div class="tab-pane fade {% if active_tab == 'colds' %}show active{% endif %}" id="tab-colds" role="tabpanel"
-      aria-labelledby="tab-colds-btn">
-      <div class="row g-4 mt-1">
-        <div class="col-lg-5">
-          <section class="symptom-panel">
-            <div class="symptom-panel-header">
-              <i class="bi bi-moisture me-2"></i>
-              <h5 class="mb-0">Log cold symptoms for {{ active_child.name }}</h5>
-            </div>
-            <form method="POST" class="symptom-panel-body">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <input type="hidden" name="_form_type" value="cough">
-              <div class="mb-3">
-                <label class="form-label fw-semibold">Main symptom</label>
-                <select name="symptom_type" class="form-select" required>
-                  <option value="runny/stuffy nose">Runny or stuffy nose</option>
-                  <option value="sore throat">Sore throat</option>
-                  <option value="other">Other cold symptom</option>
-                </select>
-              </div>
-              <div class="mb-3">
-                <label class="form-label fw-semibold">Severity</label>
-                <select name="severity" class="form-select" required>
-                  <option value="mild">Mild</option>
-                  <option value="moderate">Moderate</option>
-                  <option value="severe">Severe</option>
-                </select>
-              </div>
-              <div class="mb-3">
-                <label class="form-label fw-semibold">Duration (days)</label>
-                <input type="number" name="duration_days" class="form-control" min="1" max="365" required>
-              </div>
-              <div class="form-check mb-2">
-                <input class="form-check-input" type="checkbox" name="fever_present" id="fever_present_colds">
-                <label class="form-check-label" for="fever_present_colds">Fever present</label>
-              </div>
-              <div class="form-check mb-3">
-                <input class="form-check-input" type="checkbox" name="difficulty_breathing" id="difficulty_breathing_colds">
-                <label class="form-check-label" for="difficulty_breathing_colds">Difficulty breathing</label>
-              </div>
-              <div class="mb-3">
-                <label class="form-label fw-semibold">Date and time</label>
-                <input type="datetime-local" name="recorded_at" class="form-control">
-              </div>
-              <div class="mb-3 p-2 rounded border border-danger-subtle bg-danger-subtle bg-opacity-25">
-                <div class="form-label fw-semibold text-danger mb-1">
-                  <i class="bi bi-exclamation-triangle-fill me-1"></i>Emergency Warning Signs (if present)
-                </div>
-                <p class="small text-danger mb-2">
-                  If any sign below is present, seek emergency care now (call 911 / 112 or go to the nearest ER) and do not wait to finish logging.
-                </p>
-                <div class="form-check mb-1">
-                  <input class="form-check-input" type="checkbox" name="non_blanching_rash" id="non_blanching_rash_colds">
-                  <label class="form-check-label small" for="non_blanching_rash_colds">Non-blanching rash (does not fade when pressed with a clear glass)</label>
-                </div>
-                <div class="form-check mb-1">
-                  <input class="form-check-input" type="checkbox" name="bulging_soft_spot" id="bulging_soft_spot_colds">
-                  <label class="form-check-label small" for="bulging_soft_spot_colds">Bulging soft spot on baby's head (fontanelle)</label>
-                </div>
-                <div class="form-check mb-1">
-                  <input class="form-check-input" type="checkbox" name="neck_stiffness" id="neck_stiffness_colds">
-                  <label class="form-check-label small" for="neck_stiffness_colds">Neck stiffness</label>
-                </div>
-                <div class="form-check">
-                  <input class="form-check-input" type="checkbox" name="seizure" id="seizure_colds">
-                  <label class="form-check-label small" for="seizure_colds">Any seizure / convulsion</label>
-                </div>
-              </div>
-              <button class="btn btn-primary w-100" type="submit">
-                <i class="bi bi-plus-circle me-2"></i>Save Cold Episode
-              </button>
-            </form>
-          </section>
-        </div>
-
-        <div class="col-lg-7">
-          <section class="results-panel">
-            {% set cg = colds_guidance if colds_guidance is defined and colds_guidance else {'severity': 'general', 'title': 'No cold episodes yet', 'message': 'Log a cold symptom to receive monitoring guidance.', 'actions': []} %}
-            <div class="d-flex align-items-center gap-2 mb-3">
-              <h5 class="mb-0">Latest guidance</h5>
-              <span class="badge severity-{{ cg.severity }} ms-auto">{{ cg.severity|title }}</span>
-            </div>
-            <h6>{{ cg.title }}</h6>
-            <p>{{ cg.message }}</p>
-            {% if cg.actions %}
-            <ul class="rec-actions">{% for action in cg.actions %}<li>{{ action }}</li>{% endfor %}</ul>
-            {% endif %}
-            <div class="rec-disclaimer"><strong>Medical Disclaimer:</strong> {{ disclaimer }}</div>
-            <div class="small text-muted mt-2"><strong>Guidance source:</strong> {{ guidance_source }}</div>
-          </section>
-        </div>
-      </div>
-    </div>
-
-    <!-- ============================================================
-         DIARRHEA TAB
-         ============================================================ -->
-    <div class="tab-pane fade {% if active_tab == 'diarrhea' %}show active{% endif %}" id="tab-diarrhea" role="tabpanel"
-      aria-labelledby="tab-diarrhea-btn">
-      <div class="row g-4 mt-1">
-        <div class="col-lg-5">
-          <section class="symptom-panel">
-            <div class="symptom-panel-header">
-              <i class="bi bi-droplet-half me-2"></i>
-              <h5 class="mb-0">Log symptoms for {{ active_child.name }}</h5>
-            </div>
-            <form method="POST" class="symptom-panel-body">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <input type="hidden" name="_form_type" value="diarrhea">
-              <div class="mb-3">
-                <label class="form-label fw-semibold">Episodes per day</label>
-                <input type="number" name="episodes_per_day" class="form-control" min="1" max="100" required>
-              </div>
-              <div class="mb-3">
-                <label class="form-label fw-semibold">Consistency</label>
-                <select name="consistency" class="form-select" required>
-                  <option value="loose">Loose</option>
-                  <option value="watery">Watery</option>
-                </select>
-              </div>
-              <div class="mb-3">
-                <label class="form-label fw-semibold">Dehydration signs</label>
-                <select name="dehydration_signs" class="form-select" required>
-                  <option value="none">None noticed</option>
-                  <option value="mild">Mild</option>
-                  <option value="moderate">Moderate</option>
-                  <option value="severe">Severe</option>
-                </select>
-              </div>
-              <div class="mb-3">
-                <label class="form-label fw-semibold">Duration (days)</label>
-                <input type="number" name="duration_days" class="form-control" min="1" max="365" required>
-              </div>
-              <div class="form-check mb-3">
-                <input class="form-check-input" type="checkbox" name="blood_present" id="blood_present_diarrhea">
-                <label class="form-check-label" for="blood_present_diarrhea">Blood present in stool</label>
-              </div>
-              <div class="mb-3">
-                <label class="form-label fw-semibold">Date and time</label>
-                <input type="datetime-local" name="recorded_at" class="form-control">
-              </div>
-              <div class="mb-3 p-2 rounded border border-danger-subtle bg-danger-subtle bg-opacity-25">
-                <div class="form-label fw-semibold text-danger mb-1">
-                  <i class="bi bi-exclamation-triangle-fill me-1"></i>Emergency Warning Signs (if present)
-                </div>
-                <p class="small text-danger mb-2">
-                  If any sign below is present, seek emergency care now (call 911 / 112 or go to the nearest ER) and do not wait to finish logging.
-                </p>
-                <div class="form-check mb-1">
-                  <input class="form-check-input" type="checkbox" name="non_blanching_rash" id="non_blanching_rash_diarrhea">
-                  <label class="form-check-label small" for="non_blanching_rash_diarrhea">Non-blanching rash (does not fade when pressed with a clear glass)</label>
-                </div>
-                <div class="form-check mb-1">
-                  <input class="form-check-input" type="checkbox" name="bulging_soft_spot" id="bulging_soft_spot_diarrhea">
-                  <label class="form-check-label small" for="bulging_soft_spot_diarrhea">Bulging soft spot on baby's head (fontanelle)</label>
-                </div>
-                <div class="form-check mb-1">
-                  <input class="form-check-input" type="checkbox" name="neck_stiffness" id="neck_stiffness_diarrhea">
-                  <label class="form-check-label small" for="neck_stiffness_diarrhea">Neck stiffness</label>
-                </div>
-                <div class="form-check">
-                  <input class="form-check-input" type="checkbox" name="seizure" id="seizure_diarrhea">
-                  <label class="form-check-label small" for="seizure_diarrhea">Any seizure / convulsion</label>
-                </div>
-              </div>
-              <button class="btn btn-primary w-100" type="submit">
-                <i class="bi bi-plus-circle me-2"></i>Save Episode
-              </button>
-            </form>
-          </section>
-        </div>
-
-        <div class="col-lg-7">
-          <section class="results-panel">
-            <div class="d-flex align-items-center gap-2 mb-3">
-              <h5 class="mb-0">Latest guidance</h5>
-              <span class="badge severity-{{ diarr_guidance.severity }} ms-auto">{{ diarr_guidance.severity|title }}</span>
-            </div>
-            <h6>{{ diarr_guidance.title }}</h6>
-            <p>{{ diarr_guidance.message }}</p>
-            {% if diarr_guidance.actions %}
-            <ul class="rec-actions">{% for action in diarr_guidance.actions %}<li>{{ action }}</li>{% endfor %}</ul>
-            {% endif %}
-            <div class="rec-disclaimer"><strong>Medical Disclaimer:</strong> {{ disclaimer }}</div>
-            <div class="small text-muted mt-2"><strong>Guidance source:</strong> {{ guidance_source }}</div>
-          </section>
-        </div>
-      </div>
-    </div>
-
-  </div>{# end tab-content #}
-
-  {% if scored_recs %}
-  <!-- ============================================================
-       SCORED CARE RECOMMENDATIONS (RESPONDS TO SYMPTOMS, DURATION & ASSESSMENT)
-       ============================================================ -->
-  <section class="mt-4 mb-3" id="trackerRecommendations" aria-label="Personalized scored care recommendations">
-    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
-      <div>
-        <h5 class="mb-0"><i class="bi bi-stars text-primary me-2"></i>Personalized Care Recommendations for {{ active_child.name }}</h5>
-        <small class="text-muted">Model: {{ scored_recs.methodology.name }} — uses age, symptoms, severity, duration, assessment &amp; past logs.</small>
-      </div>
-    </div>
-
-    {% if scored_recs.safety_alert %}
-    <div class="rec-safety-banner">
-      <div class="rec-safety-banner-title">
-        <i class="bi bi-exclamation-octagon-fill"></i>
-        <span>{{ scored_recs.safety_alert.title }}</span>
-      </div>
-      <div class="small">{{ scored_recs.safety_alert.summary }}</div>
-      <ul class="rec-safety-banner-actions">
-        {% for act in scored_recs.safety_alert.actions %}<li>{{ act }}</li>{% endfor %}
+    {% if latest_common_log %}
+    <p class="small text-muted mb-2">
+      {{ latest_common_log.symptom_labels|join(', ') }}
+      · {{ latest_common_log.duration_days }} day(s)
+      · parent-reported severity: {{ latest_common_log.severity }}
+      {% if latest_common_log.value is not none %}· {{ latest_common_log.display_value }}{% endif %}
+    </p>
+    {% endif %}
+    <h6>{{ guidance.title }}</h6>
+    <p>{{ guidance.message }}</p>
+    {% if guidance.actions %}
+    <ul class="rec-actions">{% for action in guidance.actions %}<li>{{ action }}</li>{% endfor %}</ul>
+    {% endif %}
+    <p class="mb-3"><strong>When to seek care:</strong> {{ guidance.seek_care }}</p>
+    {% if guidance.review_note %}
+    <div class="alert alert-warning small mb-3">{{ guidance.review_note }}</div>
+    {% endif %}
+    <div class="small text-muted">
+      <strong>Triage basis (pending pediatrician review):</strong>
+      <ul class="mb-0 mt-1">
+        <li>
+          NICE NG143 recommendation 1.2.5 treats a weak, high-pitched, or continuous cry as a high-risk sign in a child with fever.
+          <a href="https://www.nice.org.uk/guidance/ng143/chapter/Recommendations#assessment-of-risk-of-serious-illness" target="_blank" rel="noopener noreferrer">Read NICE guidance</a>.
+        </li>
+        <li>
+          NHS Healthier Together lists a swollen tummy under urgent help and trapped wind as a common cause of tummy pain; gas alone is not treated as a swollen-tummy warning here.
+          <a href="https://swlondon-healthiertogether.nhs.uk/children-and-young-people/concerned-your-child-is-unwell/tummy-ache" target="_blank" rel="noopener noreferrer">Read NHS Healthier Together guidance</a>.
+        </li>
       </ul>
     </div>
-    {% endif %}
+    <p class="rec-disclaimer mt-3 mb-0"><strong>Reminder:</strong> This tool provides guidance only. It does not diagnose or replace a pediatrician’s assessment.</p>
+  </section>
+  {% endif %}
 
+  {% if has_tracker_history %}
+  <section class="mt-4 mb-4" id="trackerRecommendations" aria-label="Care topics that may be related">
+    <h5><i class="bi bi-stars text-primary me-2"></i>Care topics that may be related</h5>
     <div class="rec-condition-chips mb-3">
-      {% for cond in scored_recs.top_conditions %}
-      <span class="rec-condition-chip {% if cond.severity == 'emergency' %}is-emergency{% endif %}">
-        <span class="rec-condition-score">{{ cond.score }}</span>
-        <strong>{{ cond.label }}:</strong>
-        <span class="text-muted">{{ cond.reason }}</span>
+      {% for condition in scored_recs.top_conditions %}
+      <span class="rec-condition-chip {% if condition.severity == 'emergency' %}is-emergency{% endif %}">
+        <span class="rec-condition-score">{{ condition.score }}</span>
+        <strong>{{ condition.label }}:</strong>
+        <span class="text-muted">May be related to {{ condition.reason }}</span>
       </span>
       {% endfor %}
     </div>
-
     <div class="row row-cols-1 row-cols-md-3 g-3">
       {% for article in scored_recs.articles %}
       <div class="col">
         <article class="rec-card {% if article.is_safety_pinned %}is-safety-pinned{% endif %}">
           <div class="rec-card-media">
-            <img src="{{ article.urlToImage }}" alt="{{ article.title }}" loading="lazy" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=800&q=80';">
+            <img src="{{ article.urlToImage }}" alt="{{ article.title }}" loading="lazy"
+              onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=800&q=80';">
             <span class="rec-card-badge">{{ article.category }}</span>
-            <span class="rec-card-score {% if article.is_safety_pinned %}is-safety-pin{% endif %}">
-              {% if article.is_safety_pinned %}<i class="bi bi-exclamation-triangle-fill me-1"></i>Safety Rule{% else %}Score {{ article.score|round(0)|int }}{% endif %}
+            <span class="rec-card-score">
+              {% if article.is_safety_pinned %}<i class="bi bi-exclamation-triangle-fill me-1"></i>Safety rule{% else %}Score {{ article.score|round(0)|int }}{% endif %}
             </span>
           </div>
           <div class="rec-card-body">
@@ -482,14 +235,13 @@
               <span class="rec-card-meta-source"><i class="bi bi-newspaper me-1"></i>{{ article.source }}</span>
               <span>{{ article.publishedAt }}</span>
             </div>
-            <h6 class="rec-card-title" title="{{ article.title }}">{{ article.title }}</h6>
+            <h6 class="rec-card-title">{{ article.title }}</h6>
             <p class="rec-card-desc">{{ article.description }}</p>
-            <div class="rec-card-reason"><strong>Why:</strong> {{ article.reason }}</div>
+            <div class="rec-card-reason"><strong>Why it may be related:</strong> {{ article.reason }}</div>
             <div class="rec-card-footer">
               <a href="{{ article.url }}" target="_blank" rel="noopener noreferrer" class="rec-card-link">
-                Read Article <i class="bi bi-box-arrow-up-right"></i>
+                Read care topic <i class="bi bi-box-arrow-up-right"></i>
               </a>
-              <span class="text-muted small"><i class="bi bi-shield-check text-success me-1"></i>Verified</span>
             </div>
           </div>
         </article>
@@ -497,251 +249,25 @@
       {% endfor %}
     </div>
   </section>
+  {% else %}
+  <div class="alert alert-light border">Submit the checklist to see guidance based on this child’s report and recent logs.</div>
   {% endif %}
 
-  <!-- ============================================================
-       SHARED HISTORY POPUP MODAL
-       ============================================================ -->
-  <div class="modal fade" id="historyModal" tabindex="-1" aria-labelledby="historyModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable">
-      <div class="modal-content">
-        <div class="modal-header border-bottom">
-          <h5 class="modal-title d-flex align-items-center gap-2" id="historyModalLabel">
-            <i class="bi bi-clock-history text-primary"></i>
-            <span id="historyModalTitle">History</span>
-          </h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+  <section class="mt-4">
+    <h5><i class="bi bi-clock-history me-2"></i>Recent tracker history</h5>
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        {% for entry in history_entries %}
+        <div class="border-bottom py-2">
+          <strong>{{ entry.summary }}</strong>
+          <span class="text-muted small ms-2">{{ entry.recorded_at.strftime('%b %d, %Y %I:%M %p') }}</span>
+          <div class="small text-muted">{{ entry.details }}</div>
         </div>
-
-        <!-- Inner tab selector inside modal -->
-        <div class="px-3 pt-3 pb-0 border-bottom">
-          <ul class="nav nav-tabs" id="historyInnerTabs" role="tablist">
-            <li class="nav-item" role="presentation">
-              <button class="nav-link active" id="hTab-fever-btn" data-history-inner="fever" type="button" role="tab">
-                <i class="bi bi-thermometer-half me-1"></i>Temperature
-              </button>
-            </li>
-            <li class="nav-item" role="presentation">
-              <button class="nav-link" id="hTab-cough-btn" data-history-inner="cough" type="button" role="tab">
-                <i class="bi bi-lungs me-1"></i>Cough
-              </button>
-            </li>
-            <li class="nav-item" role="presentation">
-              <button class="nav-link" id="hTab-colds-btn" data-history-inner="colds" type="button" role="tab">
-                <i class="bi bi-moisture me-1"></i>Colds
-              </button>
-            </li>
-            <li class="nav-item" role="presentation">
-              <button class="nav-link" id="hTab-diarrhea-btn" data-history-inner="diarrhea" type="button" role="tab">
-                <i class="bi bi-droplet-half me-1"></i>Diarrhea
-              </button>
-            </li>
-          </ul>
-        </div>
-
-        <div class="modal-body p-0">
-
-          <!-- ── FEVER HISTORY ── -->
-          <div id="historyPanelFever" class="history-panel">
-            {% if readings %}
-            <div class="table-responsive">
-              <table class="table align-middle mb-0">
-                <thead class="table-light">
-                  <tr>
-                    <th>Date and time</th>
-                    <th>Reading</th>
-                    <th>Method</th>
-                    <th>Warning signs</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {% for reading in readings %}
-                  <tr>
-                    <td>{{ reading.recorded_at.strftime('%b %d, %Y %I:%M %p') }}</td>
-                    <td class="fw-bold">{{ reading.display_value }}</td>
-                    <td>{{ reading.method|title if reading.method else 'Not specified' }}</td>
-                    <td class="small">
-                      {% set rflags = [] %}
-                      {% if reading.non_blanching_rash %}{% set _ = rflags.append('Non-blanching rash') %}{% endif %}
-                      {% if reading.bulging_soft_spot %}{% set _ = rflags.append('Bulging soft spot') %}{% endif %}
-                      {% if reading.neck_stiffness %}{% set _ = rflags.append('Neck stiffness') %}{% endif %}
-                      {% if reading.seizure %}{% set _ = rflags.append('Seizure') %}{% endif %}
-                      {% if rflags %}<span class="text-danger fw-semibold">{{ rflags|join(', ') }}</span>{% else %}None reported{% endif %}
-                    </td>
-                  </tr>
-                  {% endfor %}
-                </tbody>
-              </table>
-            </div>
-            {% else %}
-            <div class="dashboard-empty-resource p-4">No temperature readings yet for {{ active_child.name }}.</div>
-            {% endif %}
-          </div>
-
-          <!-- ── COUGH HISTORY ── -->
-          <div id="historyPanelCough" class="history-panel" style="display:none">
-            {% set cough_episodes = resp_episodes | selectattr('symptom_type', 'equalto', 'cough') | list %}
-            {% if cough_episodes %}
-            <div class="table-responsive">
-              <table class="table align-middle mb-0">
-                <thead class="table-light">
-                  <tr>
-                    <th>Date</th>
-                    <th>Severity</th>
-                    <th>Duration</th>
-                    <th>Signs</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {% for episode in cough_episodes %}
-                  <tr>
-                    <td>{{ episode.recorded_at.strftime('%b %d, %Y %I:%M %p') }}</td>
-                    <td>{{ episode.severity|title }}</td>
-                    <td>{{ episode.duration_days }} day{% if episode.duration_days != 1 %}s{% endif %}</td>
-                    <td>
-                      {% if episode.difficulty_breathing %}Breathing difficulty
-                      {% elif episode.wheezing %}Wheezing
-                      {% elif episode.fever_present %}Fever
-                      {% else %}None reported{% endif %}
-                    </td>
-                  </tr>
-                  {% endfor %}
-                </tbody>
-              </table>
-            </div>
-            {% else %}
-            <div class="dashboard-empty-resource p-4">No cough episodes yet for {{ active_child.name }}.</div>
-            {% endif %}
-          </div>
-
-          <!-- ── COLDS HISTORY ── -->
-          <div id="historyPanelColds" class="history-panel" style="display:none">
-            {% set cold_episodes = resp_episodes | rejectattr('symptom_type', 'equalto', 'cough') | list %}
-            {% if cold_episodes %}
-            <div class="table-responsive">
-              <table class="table align-middle mb-0">
-                <thead class="table-light">
-                  <tr>
-                    <th>Date</th>
-                    <th>Symptom</th>
-                    <th>Severity</th>
-                    <th>Duration</th>
-                    <th>Signs</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {% for episode in cold_episodes %}
-                  <tr>
-                    <td>{{ episode.recorded_at.strftime('%b %d, %Y %I:%M %p') }}</td>
-                    <td>{{ episode.symptom_type|title }}</td>
-                    <td>{{ episode.severity|title }}</td>
-                    <td>{{ episode.duration_days }} day{% if episode.duration_days != 1 %}s{% endif %}</td>
-                    <td>
-                      {% if episode.difficulty_breathing %}Breathing difficulty
-                      {% elif episode.fever_present %}Fever
-                      {% else %}None reported{% endif %}
-                    </td>
-                  </tr>
-                  {% endfor %}
-                </tbody>
-              </table>
-            </div>
-            {% else %}
-            <div class="dashboard-empty-resource p-4">No cold episodes yet for {{ active_child.name }}.</div>
-            {% endif %}
-          </div>
-
-          <!-- ── DIARRHEA HISTORY ── -->
-          <div id="historyPanelDiarrhea" class="history-panel" style="display:none">
-            {% if diarr_episodes %}
-            <div class="table-responsive">
-              <table class="table align-middle mb-0">
-                <thead class="table-light">
-                  <tr>
-                    <th>Date</th>
-                    <th>Episodes/day</th>
-                    <th>Consistency</th>
-                    <th>Duration</th>
-                    <th>Signs</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {% for episode in diarr_episodes %}
-                  <tr>
-                    <td>{{ episode.recorded_at.strftime('%b %d, %Y %I:%M %p') }}</td>
-                    <td>{{ episode.episodes_per_day }}</td>
-                    <td>{{ episode.consistency|title }}</td>
-                    <td>{{ episode.duration_days }} day{% if episode.duration_days != 1 %}s{% endif %}</td>
-                    <td>
-                      {% if episode.blood_present %}Blood
-                      {% elif episode.dehydration_signs != 'none' %}{{ episode.dehydration_signs|title }} dehydration
-                      {% else %}None reported{% endif %}
-                    </td>
-                  </tr>
-                  {% endfor %}
-                </tbody>
-              </table>
-            </div>
-            {% else %}
-            <div class="dashboard-empty-resource p-4">No diarrhea episodes yet for {{ active_child.name }}.</div>
-            {% endif %}
-          </div>
-
-        </div>{# end modal-body #}
-        <div class="modal-footer border-top">
-          <small class="text-muted me-auto">Showing the last 30 records.</small>
-          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Close</button>
-        </div>
+        {% else %}
+        <p class="text-muted mb-0">No symptoms or temperature readings have been logged.</p>
+        {% endfor %}
       </div>
     </div>
-  </div>
-
-</div>{# end page-container #}
-
-<script>
-(function () {
-  var historyModal   = document.getElementById('historyModal');
-  var historyNavBtn  = document.getElementById('historyNavBtn');
-
-  var panelMap = {
-    fever:    document.getElementById('historyPanelFever'),
-    cough:    document.getElementById('historyPanelCough'),
-    colds:    document.getElementById('historyPanelColds'),
-    diarrhea: document.getElementById('historyPanelDiarrhea'),
-  };
-
-  if (!historyModal) return;
-
-  // ── Inner modal tab switching ───────────────────────────────
-  function showInnerTab(key) {
-    Object.keys(panelMap).forEach(function (k) {
-      if (panelMap[k]) panelMap[k].style.display = (k === key) ? '' : 'none';
-    });
-    document.querySelectorAll('#historyInnerTabs [data-history-inner]').forEach(function (btn) {
-      btn.classList.toggle('active', btn.dataset.historyInner === key);
-    });
-  }
-
-  document.querySelectorAll('#historyInnerTabs [data-history-inner]').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      showInnerTab(btn.dataset.historyInner);
-    });
-  });
-
-  // ── Nav History button — open modal, sync to current active tab ─
-  if (historyNavBtn) {
-    historyNavBtn.addEventListener('click', function () {
-      // Which tracker tab is currently active?
-      var activePane = document.querySelector('#trackerTabContent .tab-pane.show.active');
-      var tabKey = 'fever';
-      if (activePane) {
-        var id = activePane.id; // tab-fever / tab-cough / tab-colds / tab-diarrhea
-        tabKey = id.replace('tab-', '');
-      }
-      showInnerTab(tabKey);
-      bootstrap.Modal.getOrCreateInstance(historyModal).show();
-    });
-  }
-})();
-</script>
+  </section>
+</div>
 {% endblock %}

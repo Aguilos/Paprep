@@ -58,7 +58,7 @@ PaPrep is a specialized digital pediatric healthcare and parenting empowerment w
 
 ### 4.4 Common Ailments Tracker & Health Checklist (`/symptoms`)
 * **Endpoints:** `/fever-tracker`, `/api/fever/readings`, `/cough-cold-tracker`, `/diarrhea-tracker`, `/health-checklist`
-* **Logic:** Tabbed tracking for common childhood ailments with algorithmic pediatric severity assignment (emergency, high, monitor, general). Evaluates infant age thresholds: any infant under 3 months with temperature $\ge 38.0^\circ	ext{C}$ triggers an immediate **Critical Emergency Alert**. Health checklist renders age-bracketed criteria and persists checked items in JSON format.
+* **Logic:** `/fever-tracker` provides one multi-symptom checklist with optional temperature, severity, duration, and diarrhea/hydration details. One idempotent report is stored per submission; recommendations score related care topics using the existing weighted algorithm, show a reason, and are explicitly guidance rather than a diagnosis. Fixed emergency rules take priority and remain active for 72 hours across tracker guidance and dashboard recommendations. Separate legacy tracker endpoints remain available for compatibility. The health checklist renders age-bracketed criteria and persists checked items in JSON format.
 
 ### 4.5 Learning Modules & Quizzes (`/modules`)
 * **Endpoints:** `/modules/`, `/modules/<id>`, `/modules/<id>/pdf`, `/modules/<id>/presentation`, `/modules/<id>/download`, `/modules/<id>/progress`, `/modules/<id>/quiz`, `/modules/given/<given_id>/slide/<n>`

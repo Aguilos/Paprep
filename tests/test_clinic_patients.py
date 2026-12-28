@@ -14,6 +14,7 @@ from models import (
     Clinic,
     ClinicAccount,
     ClinicRegistration,
+    CommonAilmentLog,
     DiarrheaEpisode,
     FeverReading,
     HealthChecklist,
@@ -95,6 +96,30 @@ class ClinicPatientTests(unittest.TestCase):
         self.assertIn(b'38.5', details.data)
         self.assertIn(b'Temperature history', details.data)
         self.assertIn(b'Manila time', details.data)
+
+    def test_registered_clinic_sees_combined_symptom_reports(self):
+        with self.app.app_context():
+            db.session.add(CommonAilmentLog(
+                child_id=self.child_id,
+                user_id=self.parent_id,
+                submission_token='88888888-8888-4888-8888-888888888888',
+                symptoms=['fever', 'cough'],
+                severity='moderate',
+                duration_days=2,
+                value=None,
+                unit=None,
+                value_celsius=None,
+                dehydration_signs='none',
+                recorded_at=datetime(2026, 1, 3, 10, 0),
+            ))
+            db.session.commit()
+
+        details = self.clinic_client().get(f'/clinic/patients/{self.child_id}')
+        self.assertEqual(details.status_code, 200)
+        self.assertIn(b'Combined symptom reports', details.data)
+        self.assertIn(b'Fever, Cough', details.data)
+        self.assertIn(b'2 day(s)', details.data)
+        self.assertIn(b'No temperature recorded', details.data)
 
     def test_manila_time_format_works_without_tzdata(self):
         with self.app.app_context():

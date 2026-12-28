@@ -49,7 +49,7 @@ $$\text{ArticleScore} = \max\big(0.0,\; 0.58 \cdot \text{ConditionScore} + \text
 
 ## 4. Fixed Emergency Rules, Sources & Clinician Review Flags
 
-**Active Window:** Fixed red-flag rules remain active for **72 hours** (`SAFETY_GATE_WINDOW_HOURS = 72`) in both tracker guidance and dashboard recommendations. Emergency temperature thresholds are checked across all readings in that window, so a later normal or blank entry cannot hide an active emergency temperature. A warning-sign-only entry likewise does not clear an earlier active warning. Each warning expires 72 hours after it was recorded. No scoring weights or existing medical thresholds were changed; only the active-window behavior was aligned.
+**Active Window:** Fixed red-flag rules remain active for **72 hours** (`SAFETY_GATE_WINDOW_HOURS = 72`) in both tracker guidance and dashboard recommendations. Emergency temperature thresholds and warning signs are checked across all records in that window, so a later normal or blank entry cannot hide an active warning. Each warning expires 72 hours after it was recorded. No scoring weights or existing medical thresholds were changed; the unified report is adapted to the existing scoring inputs.
 
 | Rule in Code | Published Source & Exact Section Checked | Status / Clinician Flag |
 |---|---|---|
@@ -62,6 +62,8 @@ $$\text{ArticleScore} = \max\big(0.0,\; 0.58 \cdot \text{ConditionScore} + \text
 | Severe dehydration | [NICE CG84](https://www.nice.org.uk/guidance/cg84/chapter/Recommendations) (Sec 1.2.1 *Assessing dehydration and shock* red-flag signs) | Directly checked (WHO IMCI PDF not opened). |
 | Temp `≥ 40.0°C` alone (`≥ 3 mo`) | **No standalone NICE NG143 Red rule found** ([NICE NG143](https://www.nice.org.uk/guidance/ng143/chapter/Recommendations#table-1-traffic-light-system-for-identifying-risk-of-serious-illness)) | **FLAGGED:** Kept unchanged per review condition; NICE/AAP emphasize behavior/red flags over temperature height alone. |
 | Blood in stool (`blood_present`) | [NICE CG84](https://www.nice.org.uk/guidance/cg84/chapter/Recommendations) (Sec 1.1.1 differential diagnosis; Sec 1.2.2 stool microbiology) | **FLAGGED:** Kept as ER trigger pending review of urgent clinic vs. ER routing. |
+| Continuous crying with parent-reported fever and age `< 5 y` | [NICE NG143](https://www.nice.org.uk/guidance/ng143/chapter/Recommendations#assessment-of-risk-of-serious-illness) (Rec 1.2.5) | **Pending pediatrician review.** Applied only when fever is reported and age is under 5. Other nonstop crying is shown for clinician review, not escalated by this rule. |
+| Hard or swollen tummy | [NHS Healthier Together — tummy ache](https://swlondon-healthiertogether.nhs.uk/children-and-young-people/concerned-your-child-is-unwell/tummy-ache) (urgent-help guidance) | **Pending pediatrician review.** Trapped wind is a separate input and does not trigger this warning alone. |
 
 ### Danger Signs Not Yet Covered (For Clinician Review)
 The following NICE NG143 / NICE CG84 / NHS red flags do not yet have dedicated structured inputs and should be reviewed for inclusion:
@@ -69,6 +71,21 @@ The following NICE NG143 / NICE CG84 / NHS red flags do not yet have dedicated s
 - **Blue lips / tongue (cyanosis)** or **pale, mottled, ashen, or abnormally cold skin**
 - **Unable to drink or breastfeed** (or persistent vomiting of all fluids / **vomiting everything**)
 - **Bilious (green) vomit** or **severe/localized abdominal pain**
-- **Weak, high-pitched, or continuous inconsolable cry**
+- **Weak or high-pitched cry**, or continuous crying outside the fever-and-under-5 rule above
 - **Objective fast breathing count / chest indrawing / grunting** (beyond the generic difficulty-breathing checkbox)
 - **No wet diapers / no urine for 8–12+ hours**
+
+---
+
+## 5. Unified Common Ailments Tracker
+
+The `/fever-tracker` page presents one checklist so parents can report multiple symptoms without selecting a diagnosis. A submission writes exactly one `common_ailment_logs` row containing the checked symptoms, parent-assessed severity, duration, optional temperature, and diarrhea/hydration details. A per-child submission token prevents a repeated POST from storing the same report twice. An empty temperature remains `NULL`/unknown; it is not converted to zero, a normal reading, or a fever reading.
+
+The recommendation engine maps one report into the existing fever, cough, colds, and diarrhea feature inputs. Multiple symptoms can therefore affect multiple condition scores, while the report contributes only one event to the 14-day prior-log count. Existing score weights and fixed medical thresholds are unchanged. The top condition/article reasons are generated from logged details (for example, age, symptoms, duration, and parent-reported severity); the user-facing wording describes care topics that **may be related to** symptoms and explicitly says the tool is not a diagnosis.
+
+The deterministic 72-hour safety gate runs ahead of scored results. It inspects all active unified reports as well as legacy fever, respiratory, and diarrhea records. The tracker applies the same window to its emergency banner and special guidance, so a later blank or normal record cannot clear an earlier active warning. New continuous-cry and hard/swollen-tummy guidance is source-linked in the UI and marked pending pediatrician review.
+
+### Persistence, Migration, and Access
+
+- **SQLite:** startup inspects the actual `fever_readings` DDL from `sqlite_master`, makes a timestamped backup, copies the table rows into a rebuilt table, restores its indexes and triggers, verifies row counts and foreign keys, and checks that temperature columns are nullable. The local migration test reports row counts before and after and confirms backup/schema preservation.
+- **PostgreSQL:** `db.create_all()` first creates missing tables, then startup calls `_migrate_postgresql_common_ailment_rls()` to enable/force row-level security, revoke public/`anon`/`authenticated` grants, create the parent-owner and registered-clinic read policies, and grant table/sequence access back to `authenticated`. Because the configured Supabase app login has `BYPASSRLS`, common-report queries switch transaction-locally to the non-bypass `authenticated` role; the migration fails if the app login cannot assume it. The two policies and role switch are validated against the live Supabase database, with temporary test rows rolled back. The app login itself still bypasses RLS for unrelated tables; this feature uses the lower-privilege role only around common-report operations.

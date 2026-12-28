@@ -3,7 +3,11 @@ from flask import (Blueprint, render_template, request, redirect,
                    url_for, flash, session, jsonify)
 from flask_login import login_required, current_user
 from app import db
-from models import ChildProfile, HealthChecklist, FeverReading, RespiratoryEpisode, DiarrheaEpisode, ClinicRegistration, NotificationRead, Newsletter
+from models import ChildProfile, HealthChecklist, FeverReading, RespiratoryEpisode, DiarrheaEpisode, CommonAilmentLog, ClinicRegistration, NotificationRead, Newsletter
+from services.rls_context import (
+    common_ailment_rls_role,
+    set_common_ailment_rls_context,
+)
 
 children_bp = Blueprint('children', __name__, url_prefix='/children')
 
@@ -119,9 +123,14 @@ def delete_child(child_id):
     child = ChildProfile.query.filter_by(
         id=child_id, user_id=current_user.id
     ).first_or_404()
+    set_common_ailment_rls_context(user_id=current_user.id)
 
     # These records are not covered by the child relationship cascade.
     HealthChecklist.query.filter_by(child_id=child.id).delete(synchronize_session=False)
+    with common_ailment_rls_role():
+        CommonAilmentLog.query.filter_by(
+            child_id=child.id
+        ).delete(synchronize_session=False)
     FeverReading.query.filter_by(child_id=child.id).delete(synchronize_session=False)
     RespiratoryEpisode.query.filter_by(child_id=child.id).delete(synchronize_session=False)
     DiarrheaEpisode.query.filter_by(child_id=child.id).delete(synchronize_session=False)

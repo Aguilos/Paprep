@@ -15,6 +15,7 @@ from config import Config
 from routes.symptoms import _reading_guidance
 from models import (
     ChildProfile,
+    CommonAilmentLog,
     DiarrheaEpisode,
     FeverReading,
     HealthChecklist,
@@ -331,6 +332,103 @@ class RecommendationScoringUnitTests(unittest.TestCase):
         self.assertEqual(len(first_run), 3)
         self.assertTrue(all('DROP NOT NULL' in statement for statement in first_run))
 
+    def test_postgresql_common_ailment_rls_migration_is_repeatable(self):
+        from app import _migrate_postgresql_common_ailment_rls
+
+        class FakeResult:
+            def __init__(self, rows=()):
+                self.rows = list(rows)
+
+            def first(self):
+                return self.rows[0] if self.rows else None
+
+            def all(self):
+                return self.rows
+
+            def scalar(self):
+                return self.rows[0][0] if self.rows else None
+
+        class FakeConnection:
+            def __init__(self):
+                self.statements = []
+                self.policies = set()
+
+            def execute(self, statement, params=None):
+                sql = str(statement)
+                self.statements.append(sql)
+                if 'SELECT 1 FROM pg_roles' in sql:
+                    return FakeResult([(1,)])
+                if 'pg_has_role' in sql:
+                    return FakeResult([(True,)])
+                if 'SELECT policyname FROM pg_policies' in sql:
+                    return FakeResult([(name,) for name in sorted(self.policies)])
+                if 'CREATE POLICY' in sql:
+                    policy_name = sql.split('CREATE POLICY', 1)[1].split()[0]
+                    self.policies.add(policy_name)
+                return FakeResult()
+
+            def exec_driver_sql(self, statement):
+                self.statements.append(statement)
+                return FakeResult()
+
+        class FakeTransaction:
+            def __init__(self, connection):
+                self.connection = connection
+
+            def __enter__(self):
+                return self.connection
+
+            def __exit__(self, exc_type, exc_value, traceback):
+                return False
+
+        class FakeEngine:
+            def __init__(self):
+                self.connection = FakeConnection()
+
+            def begin(self):
+                return FakeTransaction(self.connection)
+
+        engine = FakeEngine()
+        _migrate_postgresql_common_ailment_rls(engine)
+        _migrate_postgresql_common_ailment_rls(engine)
+
+        statements = engine.connection.statements
+        self.assertIn(
+            'ALTER TABLE public.common_ailment_logs FORCE ROW LEVEL SECURITY',
+            statements,
+        )
+        self.assertIn(
+            'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE '
+            'public.common_ailment_logs TO authenticated',
+            statements,
+        )
+        self.assertIn(
+            'GRANT USAGE ON SEQUENCE '
+            'public.common_ailment_logs_id_seq TO authenticated',
+            statements,
+        )
+        self.assertIn(
+            'ALTER POLICY common_ailment_logs_parent_access '
+            'ON public.common_ailment_logs TO authenticated',
+            statements,
+        )
+        self.assertIn(
+            'ALTER POLICY common_ailment_logs_clinic_read '
+            'ON public.common_ailment_logs TO authenticated',
+            statements,
+        )
+        self.assertEqual(
+            sum('CREATE POLICY' in statement for statement in statements),
+            2,
+        )
+        self.assertEqual(
+            engine.connection.policies,
+            {
+                'common_ailment_logs_parent_access',
+                'common_ailment_logs_clinic_read',
+            },
+        )
+
 
 class RecommendationIntegrationAndMigrationTests(unittest.TestCase):
     @classmethod
@@ -374,6 +472,7 @@ class RecommendationIntegrationAndMigrationTests(unittest.TestCase):
         news_service._NEWS_CACHE.clear()
         with self.app.app_context():
             FeverReading.query.delete()
+            CommonAilmentLog.query.delete()
             RespiratoryEpisode.query.delete()
             DiarrheaEpisode.query.delete()
             HealthChecklist.query.delete()
@@ -441,6 +540,38 @@ class RecommendationIntegrationAndMigrationTests(unittest.TestCase):
             self.assertIn('non-blanching rash', emerg_api['safety_alert']['summary'])
             self.assertTrue(emerg_api['articles'][0]['is_safety_pinned'])
 
+    def test_unified_checklist_drives_api_reasons_and_score_breakdown(self):
+        response = self.client.post('/fever-tracker', data={
+            '_form_type': 'common_ailment',
+            'submission_token': '77777777-7777-4777-8777-777777777777',
+            'symptoms': ['cough', 'runny_stuffy_nose'],
+            'severity': 'moderate',
+            'duration_days': '2',
+            'value': '',
+            'unit': 'C',
+            'dehydration_signs': 'none',
+        }, follow_redirects=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'Care topics that may be related', response.data)
+        self.assertIn(b'May be related to', response.data)
+
+        with patch.dict(os.environ, {'NEWS_API_KEY': ''}):
+            payload = self.client.get('/api/recommendations?topic=auto').get_json()
+        self.assertTrue(payload['ok'])
+        top_condition_keys = {
+            condition['key'] for condition in payload['top_conditions']
+        }
+        self.assertTrue({'cough', 'colds'}.issubset(top_condition_keys))
+        self.assertIn('for 2 days', payload['articles'][0]['reason'])
+        self.assertIn('age 1', payload['articles'][0]['reason'])
+        breakdown = payload['articles'][0]['score_breakdown']
+        self.assertGreater(breakdown['condition'], 0)
+        self.assertIn('age_fit', breakdown)
+        self.assertIn('symptoms', breakdown)
+        self.assertIn('severity', breakdown)
+        self.assertIn('duration', breakdown)
+        self.assertIn('past_logs', breakdown)
+
     def _assert_non_fever_form_warning_sign_triggers_emergency(
         self, form_data, warning_field, warning_label
     ):
@@ -489,7 +620,7 @@ class RecommendationIntegrationAndMigrationTests(unittest.TestCase):
             'neck_stiffness': 'on',
         }, 'neck_stiffness', 'neck stiffness')
 
-    def test_warning_sign_checkbox_ids_are_unique_per_tracker_form(self):
+    def test_warning_sign_checkbox_ids_are_unique_in_the_unified_tracker_form(self):
         page = self.client.get('/fever-tracker')
         self.assertEqual(page.status_code, 200)
         for field in (
@@ -498,10 +629,16 @@ class RecommendationIntegrationAndMigrationTests(unittest.TestCase):
             'neck_stiffness',
             'seizure',
         ):
-            for form in ('fever', 'cough', 'colds', 'diarrhea'):
-                control_id = f'{field}_{form}'.encode()
-                self.assertIn(f'id="{control_id.decode()}"'.encode(), page.data)
-                self.assertIn(f'for="{control_id.decode()}"'.encode(), page.data)
+            control_id = f'warning_{field}'
+            self.assertEqual(
+                page.data.count(f'id="{control_id}"'.encode()),
+                1,
+            )
+            self.assertIn(f'for="{control_id}"'.encode(), page.data)
+            self.assertIn(
+                f'name="symptoms" value="{field}"'.encode(),
+                page.data,
+            )
 
     def test_temperature_is_optional_only_for_warning_signs_and_api_accepts_it(self):
         blank_without_sign = self.client.post('/fever-tracker', data={

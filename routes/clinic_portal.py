@@ -25,7 +25,11 @@ from models import (ClinicAccount, Clinic, ClinicSchedule, LearningModule,
                     ClinicAnnouncement, ParentChildResource, PasswordResetToken,
                     ClinicRegistration, ChildProfile, User, Newsletter, NewsletterMedia,
                     ModuleQuizQuestion, FeverReading, RespiratoryEpisode,
-                    DiarrheaEpisode, HealthChecklist)
+                    DiarrheaEpisode, HealthChecklist, CommonAilmentLog)
+from services.rls_context import (
+    common_ailment_rls_role,
+    set_common_ailment_rls_context,
+)
 
 clinic_portal_bp = Blueprint('clinic_portal', __name__, url_prefix='/clinic')
 
@@ -991,10 +995,20 @@ def patient_health_details(child_id):
     if not registration:
         abort(404)
     child = db.session.get(ChildProfile, child_id)
+    set_common_ailment_rls_context(clinic_account_id=account.id)
     fever_query = FeverReading.query.filter_by(child_id=child.id)
     respiratory_query = RespiratoryEpisode.query.filter_by(child_id=child.id)
     diarrhea_query = DiarrheaEpisode.query.filter_by(child_id=child.id)
     checklist_query = HealthChecklist.query.filter_by(child_id=child.id)
+    with common_ailment_rls_role():
+        common_ailment_logs = CommonAilmentLog.query.filter_by(
+            child_id=child.id
+        ).order_by(
+            CommonAilmentLog.recorded_at.desc(), CommonAilmentLog.id.desc()
+        ).limit(30).all()
+        common_ailment_total = CommonAilmentLog.query.filter_by(
+            child_id=child.id
+        ).count()
     return render_template(
         'clinic_portal/patient_health_details.html',
         account=account,
@@ -1013,6 +1027,8 @@ def patient_health_details(child_id):
             DiarrheaEpisode.recorded_at.desc(), DiarrheaEpisode.id.desc()
         ).limit(30).all(),
         diarrhea_total=diarrhea_query.count(),
+        common_ailment_logs=common_ailment_logs,
+        common_ailment_total=common_ailment_total,
         checklist_history=checklist_query.order_by(
             HealthChecklist.date.desc(), HealthChecklist.id.desc()
         ).limit(30).all(),

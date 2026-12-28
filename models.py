@@ -461,6 +461,139 @@ class DiarrheaEpisode(db.Model):
     child = db.relationship('ChildProfile', backref=db.backref('diarrhea_episodes', lazy=True, cascade='all, delete-orphan'))
 
 
+COMMON_AILMENT_SYMPTOM_LABELS = {
+    'fever': 'Fever',
+    'cough': 'Cough',
+    'runny_stuffy_nose': 'Runny or stuffy nose (colds)',
+    'sore_throat': 'Sore throat',
+    'wheezing': 'Wheezing',
+    'difficulty_breathing': 'Breathing difficulty',
+    'diarrhea': 'Diarrhea',
+    'blood_in_stool': 'Blood in stool',
+    'vomiting': 'Vomiting',
+    'feeding_difficulty': 'Feeding difficulty',
+    'bowel_changes': 'Bowel changes',
+    'continuous_crying': 'Nonstop or continuous crying',
+    'trapped_wind': 'Gas or trapped wind (kabag)',
+    'hard_swollen_tummy': 'Hard, swollen, or bloated tummy',
+    'non_blanching_rash': 'Non-blanching rash',
+    'bulging_soft_spot': 'Bulging soft spot',
+    'neck_stiffness': 'Neck stiffness',
+    'seizure': 'Seizure or convulsion',
+}
+
+
+class CommonAilmentLog(db.Model):
+    """One parent-submitted multi-symptom report for a child."""
+    __tablename__ = 'common_ailment_logs'
+
+    id = db.Column(db.Integer, primary_key=True)
+    child_id = db.Column(
+        db.Integer,
+        db.ForeignKey('child_profiles.id', ondelete='CASCADE'),
+        nullable=False,
+        index=True,
+    )
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey('users.id', ondelete='CASCADE'),
+        nullable=False,
+        index=True,
+    )
+    submission_token = db.Column(db.String(36), nullable=False)
+    symptoms = db.Column(db.JSON, nullable=False)
+    severity = db.Column(db.String(20), nullable=False)
+    duration_days = db.Column(db.Integer, nullable=False)
+    value = db.Column(db.Float, nullable=True)
+    unit = db.Column(db.String(2), nullable=True)
+    value_celsius = db.Column(db.Float, nullable=True)
+    diarrhea_episodes_per_day = db.Column(db.Integer, nullable=True)
+    diarrhea_consistency = db.Column(db.String(20), nullable=True)
+    dehydration_signs = db.Column(
+        db.String(20), nullable=False, default='none', server_default=db.text("'none'")
+    )
+    recorded_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            'child_id', 'submission_token',
+            name='uq_common_ailment_child_submission',
+        ),
+    )
+
+    def has_symptom(self, symptom):
+        return symptom in (self.symptoms or [])
+
+    @property
+    def symptom_labels(self):
+        labels = [
+            COMMON_AILMENT_SYMPTOM_LABELS.get(key, key.replace('_', ' ').title())
+            for key in (self.symptoms or [])
+        ]
+        if self.dehydration_signs != 'none':
+            labels.append(f'{self.dehydration_signs.title()} dehydration signs')
+        return labels
+
+    @property
+    def display_value(self):
+        if self.value is None or self.unit is None:
+            return 'No temperature recorded'
+        return f'{self.value:.1f}°{self.unit}'
+
+    @property
+    def fever_present(self):
+        return self.has_symptom('fever') or (
+            self.value_celsius is not None and self.value_celsius >= 38.0
+        )
+
+    @property
+    def wheezing(self):
+        return self.has_symptom('wheezing')
+
+    @property
+    def difficulty_breathing(self):
+        return self.has_symptom('difficulty_breathing')
+
+    @property
+    def blood_present(self):
+        return self.has_symptom('blood_in_stool')
+
+    @property
+    def episodes_per_day(self):
+        return self.diarrhea_episodes_per_day or 0
+
+    @property
+    def consistency(self):
+        return self.diarrhea_consistency or 'unspecified'
+
+    @property
+    def symptom_type(self):
+        if self.has_symptom('sore_throat'):
+            return 'sore throat'
+        if self.has_symptom('runny_stuffy_nose'):
+            return 'runny/stuffy nose'
+        if self.has_symptom('cough'):
+            return 'cough'
+        return 'other'
+
+    @property
+    def non_blanching_rash(self):
+        return self.has_symptom('non_blanching_rash')
+
+    @property
+    def bulging_soft_spot(self):
+        return self.has_symptom('bulging_soft_spot')
+
+    @property
+    def neck_stiffness(self):
+        return self.has_symptom('neck_stiffness')
+
+    @property
+    def seizure(self):
+        return self.has_symptom('seizure')
+
+
 class ClinicAnnouncement(db.Model):
     __tablename__ = 'clinic_announcements'
 
