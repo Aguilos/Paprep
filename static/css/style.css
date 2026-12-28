@@ -260,6 +260,7 @@ a:hover { color: var(--primary-dark); }
 .app-main {
   margin-left: var(--sidebar-w);
   flex: 1;
+  min-width: 0;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
