@@ -238,22 +238,46 @@ def _parse_common_ailment_submission(form):
 
 
 def _common_ailment_guidance(log, child, scored_recs, active_logs, now):
+    def finish(guidance):
+        if log.severity != 'severe':
+            return guidance
+
+        guidance = dict(guidance)
+        guidance['actions'] = list(guidance.get('actions') or [])
+        severity_rank = {'general': 0, 'monitor': 1, 'high': 2, 'emergency': 3}
+        if severity_rank.get(guidance.get('severity'), 0) < severity_rank['high']:
+            guidance['severity'] = 'high'
+            guidance['title'] = f"High priority: {guidance.get('title', 'symptom concern')}"
+            same_day_action = (
+                'Contact a clinic today because you assessed the symptoms as severe.'
+            )
+            if same_day_action not in guidance['actions']:
+                guidance['actions'].insert(0, same_day_action)
+            guidance['seek_care'] = (
+                'Contact a clinic today for advice about symptoms assessed as severe.'
+            )
+        guidance['review_note'] = (
+            'The use of parent-assessed severe symptoms to raise urgency is pending '
+            'pediatrician review.'
+        )
+        return guidance
+
     safety_alert = scored_recs.get('safety_alert')
     if safety_alert:
-        return {
+        return finish({
             'severity': 'emergency',
             'title': safety_alert['title'],
             'message': safety_alert['summary'],
             'actions': safety_alert['actions'],
             'seek_care': 'Seek emergency medical care now; do not wait for this guide.',
             'review_note': None,
-        }
+        })
 
     active_swollen_tummy = any(
         entry.has_symptom('hard_swollen_tummy') for entry in active_logs
     )
     if active_swollen_tummy:
-        return {
+        return finish({
             'severity': 'high',
             'title': 'A swollen or hard tummy needs urgent assessment',
             'message': (
@@ -267,16 +291,15 @@ def _common_ailment_guidance(log, child, scored_recs, active_logs, now):
             ],
             'seek_care': 'Seek urgent medical help now for a hard or swollen tummy.',
             'review_note': 'This triage interpretation is pending pediatrician review.',
-        }
+        })
 
-    active_febrile_cry = any(
-        entry.has_symptom('continuous_crying')
-        and entry.fever_present
-        and child.age_months < 60
-        for entry in active_logs
+    active_febrile_cry = (
+        child.age_months < 60
+        and any(entry.has_symptom('continuous_crying') for entry in active_logs)
+        and any(entry.fever_present for entry in active_logs)
     )
     if active_febrile_cry:
-        return {
+        return finish({
             'severity': 'high',
             'title': 'Continuous crying with fever needs urgent assessment',
             'message': (
@@ -290,10 +313,10 @@ def _common_ailment_guidance(log, child, scored_recs, active_logs, now):
             ],
             'seek_care': 'Contact an urgent pediatric service now.',
             'review_note': 'This rule is pending pediatrician review.',
-        }
+        })
 
     if any(entry.has_symptom('continuous_crying') for entry in active_logs):
-        return {
+        return finish({
             'severity': 'monitor',
             'title': 'Crying concern recorded for clinician review',
             'message': (
@@ -306,7 +329,7 @@ def _common_ailment_guidance(log, child, scored_recs, active_logs, now):
             ],
             'seek_care': 'Discuss persistent or concerning crying with a pediatrician.',
             'review_note': 'Other crying presentations are flagged for pediatrician review.',
-        }
+        })
 
     guidance_options = []
     if log.value_celsius is not None or log.has_symptom('fever'):
@@ -336,10 +359,10 @@ def _common_ailment_guidance(log, child, scored_recs, active_logs, now):
             else 'Follow the urgent care steps above.'
         )
         result['review_note'] = None
-        return result
+        return finish(result)
 
     selected = ', '.join(log.symptom_labels)
-    return {
+    return finish({
         'severity': 'monitor' if log.severity == 'moderate' else 'general',
         'title': 'Guidance for the symptoms you selected',
         'message': (
@@ -352,7 +375,7 @@ def _common_ailment_guidance(log, child, scored_recs, active_logs, now):
         ],
         'seek_care': 'Contact a clinician if symptoms worsen, persist, or you are worried.',
         'review_note': None,
-    }
+    })
 
 
 @symptoms_bp.route('/fever-tracker', methods=['GET', 'POST'])

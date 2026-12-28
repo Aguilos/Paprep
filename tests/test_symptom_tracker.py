@@ -253,6 +253,67 @@ class SymptomTrackerTests(unittest.TestCase):
             self.client.get('/fever-tracker').data,
         )
 
+    def test_fever_and_continuous_crying_in_separate_reports_trigger_urgent_guidance(self):
+        now = datetime.utcnow()
+        fever_token = '77777777-7777-4777-8777-777777777777'
+        crying_token = '88888888-8888-4888-8888-888888888888'
+        fever_response = self._submit_common_ailment(
+            ['fever'],
+            fever_token,
+            recorded_at=(now - timedelta(hours=71)).isoformat(),
+        )
+        self.assertEqual(fever_response.status_code, 200)
+
+        crying_response = self._submit_common_ailment(
+            ['continuous_crying'],
+            crying_token,
+            recorded_at=now.isoformat(),
+        )
+        self.assertEqual(crying_response.status_code, 200)
+        self.assertIn(
+            b'Continuous crying with fever needs urgent assessment',
+            crying_response.data,
+        )
+        self.assertIn(b'pending pediatrician review', crying_response.data)
+
+        with self.app.app_context():
+            fever_log = CommonAilmentLog.query.filter_by(
+                submission_token=fever_token
+            ).one()
+            fever_log.recorded_at = now - timedelta(hours=73)
+            db.session.commit()
+
+        expired_fever_response = self.client.get('/fever-tracker')
+        self.assertIn(
+            b'Crying concern recorded for clinician review',
+            expired_fever_response.data,
+        )
+        self.assertNotIn(
+            b'Continuous crying with fever needs urgent assessment',
+            expired_fever_response.data,
+        )
+
+    def test_severe_symptom_gets_same_day_guidance_and_keeps_emergency_urgency(self):
+        vomiting_response = self._submit_common_ailment(
+            ['vomiting'],
+            '99999999-9999-4999-8999-999999999999',
+            severity='severe',
+        )
+        self.assertEqual(vomiting_response.status_code, 200)
+        self.assertIn(b'severity-high', vomiting_response.data)
+        self.assertIn(b'Contact a clinic today', vomiting_response.data)
+        self.assertIn(b'pending pediatrician review', vomiting_response.data)
+
+        breathing_response = self._submit_common_ailment(
+            ['difficulty_breathing'],
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+            severity='severe',
+        )
+        self.assertEqual(breathing_response.status_code, 200)
+        self.assertIn(b'Emergency Safety Rule Triggered', breathing_response.data)
+        self.assertIn(b'severity-emergency', breathing_response.data)
+        self.assertIn(b'pending pediatrician review', breathing_response.data)
+
     def test_new_tummy_and_cry_guidance_is_source_flagged_and_age_scoped(self):
         now = datetime.utcnow()
         child_under_five = SimpleNamespace(age_months=48)
