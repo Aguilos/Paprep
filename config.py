@@ -39,18 +39,56 @@ def get_database_uri():
     return database_url
 
 
+def resolve_app_env(app_env, database_uri):
+    if app_env:
+        normalized = app_env.strip().lower()
+        if normalized not in {'test', 'local-sqlite', 'local-supabase', 'production'}:
+            raise RuntimeError(
+                'APP_ENV must be test, local-sqlite, local-supabase, or production.'
+            )
+        return normalized
+    return 'production' if database_uri.startswith('postgresql') else 'local-sqlite'
+
+
+def require_secret_key(secret_key):
+    if not secret_key or not secret_key.strip():
+        raise RuntimeError(
+            'SECRET_KEY must be set in the environment before starting PaPrep.'
+        )
+    return secret_key.strip()
+
+
+def get_cookie_settings(app_env):
+    cookie_names = {
+        'test': ('paprep_test_session', 'paprep_test_remember'),
+        'local-sqlite': ('paprep_sqlite_session', 'paprep_sqlite_remember'),
+        'local-supabase': ('paprep_supabase_session', 'paprep_supabase_remember'),
+        'production': ('paprep_production_session', 'paprep_production_remember'),
+    }
+    session_cookie_name, remember_cookie_name = cookie_names[app_env]
+    secure = app_env == 'production'
+    return {
+        'SESSION_COOKIE_NAME': session_cookie_name,
+        'REMEMBER_COOKIE_NAME': remember_cookie_name,
+        'SESSION_COOKIE_SECURE': secure,
+        'REMEMBER_COOKIE_SECURE': secure,
+    }
+
+
 
 class Config:
-    SECRET_KEY = os.environ.get(
-        'SECRET_KEY',
-        'paprep-dev-key-CHANGE-this-in-production-2024!'
+    SQLALCHEMY_DATABASE_URI = get_database_uri()
+    APP_ENV = resolve_app_env(
+        os.environ.get('APP_ENV', ''),
+        SQLALCHEMY_DATABASE_URI,
     )
+    SECRET_KEY = require_secret_key(os.environ.get('SECRET_KEY', ''))
+    COOKIE_SETTINGS = get_cookie_settings(APP_ENV)
     
     # Gemini AI configuration
     GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY')
     GEMINI_MODEL = os.environ.get('GEMINI_MODEL', 'gemini-3.6-flash')
     NEWS_API_KEY = os.environ.get('NEWS_API_KEY')
-    SQLALCHEMY_DATABASE_URI = get_database_uri()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ENGINE_OPTIONS = {
         'pool_pre_ping': True,   # Discard stale connections before use
@@ -69,6 +107,12 @@ class Config:
     PASSWORD_RESET_TOKEN_TTL = timedelta(minutes=30)
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = 'Lax'
+    SESSION_COOKIE_NAME = COOKIE_SETTINGS['SESSION_COOKIE_NAME']
+    SESSION_COOKIE_SECURE = COOKIE_SETTINGS['SESSION_COOKIE_SECURE']
+    REMEMBER_COOKIE_NAME = COOKIE_SETTINGS['REMEMBER_COOKIE_NAME']
+    REMEMBER_COOKIE_SECURE = COOKIE_SETTINGS['REMEMBER_COOKIE_SECURE']
+    REMEMBER_COOKIE_HTTPONLY = True
+    REMEMBER_COOKIE_SAMESITE = 'Lax'
     UPLOAD_FOLDER = os.path.join(BASE_DIR, 'static', 'uploads', 'modules')
     GIVEN_MODULES_FOLDER = os.path.join(BASE_DIR, 'given_modules_assets')
     CHATBOT_MODULE_POLICY_PATH = os.path.join(BASE_DIR, 'chatbot_modules.json')

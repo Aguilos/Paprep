@@ -47,6 +47,48 @@ python run.py
 
 which will start the Socket.IO-aware server via `socketio.run(...)`.
 
+### Required secrets and environment-specific cookies
+
+PaPrep requires `SECRET_KEY` for every run. Do not put it in source control or print it. Use a distinct random value for each environment. `APP_ENV` selects isolated session and remember-cookie names:
+
+- `local-sqlite`: local SQLite, non-secure cookies for HTTP development.
+- `local-supabase`: local app using the Supabase PostgreSQL URL, non-secure cookies for HTTP loopback. Use a key different from both SQLite and production.
+- `production`: deployed environment, Secure session and remember cookies. Provide its key through the hosting platform's secret store.
+
+On Windows PowerShell, create separate persistent local keys once without displaying them:
+
+```powershell
+$python = ".\.venv\Scripts\python.exe"
+$sqliteKey = & $python -c "import secrets; print(secrets.token_urlsafe(48))"
+[Environment]::SetEnvironmentVariable("PAPREP_SQLITE_SECRET_KEY", $sqliteKey, "User")
+$supabaseKey = & $python -c "import secrets; print(secrets.token_urlsafe(48))"
+[Environment]::SetEnvironmentVariable("PAPREP_LOCAL_SUPABASE_SECRET_KEY", $supabaseKey, "User")
+Remove-Variable sqliteKey, supabaseKey
+```
+
+Start with local SQLite:
+
+```powershell
+$env:APP_ENV = "local-sqlite"
+$env:SECRET_KEY = [Environment]::GetEnvironmentVariable("PAPREP_SQLITE_SECRET_KEY", "User")
+if ([string]::IsNullOrWhiteSpace($env:SECRET_KEY)) { throw "Local SQLite key is not configured." }
+$dbPath = Join-Path (Get-Location) "instance\paprep-local.sqlite"
+$env:DATABASE_URL = "sqlite:///" + ($dbPath -replace "\\", "/")
+.\.venv\Scripts\python.exe -X utf8 run.py
+```
+
+Start locally against the Supabase URL already loaded from `.env`:
+
+```powershell
+$env:APP_ENV = "local-supabase"
+$env:SECRET_KEY = [Environment]::GetEnvironmentVariable("PAPREP_LOCAL_SUPABASE_SECRET_KEY", "User")
+if ([string]::IsNullOrWhiteSpace($env:SECRET_KEY)) { throw "Local Supabase key is not configured." }
+Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
+.\.venv\Scripts\python.exe -X utf8 run.py
+```
+
+The Supabase command uses the database URL from `.env`; app startup runs the project's startup schema checks/migrations. Do not run it against a live database unless that startup behavior is separately approved. The production process must set `APP_ENV=production` and `SECRET_KEY` using its secret manager. Rotating a key or changing cookie names signs out sessions using the previous values.
+
 6) Summary
 
 - Use `gunicorn -k eventlet -w 1 run:app` to deploy with WebSocket support.
