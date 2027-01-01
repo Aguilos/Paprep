@@ -25,117 +25,7 @@
 <!-- ═══════════════════════════════════════════════════
      APP SHELL (logged-in)
 ═══════════════════════════════════════════════════════ -->
-<div class="app-wrapper {% if session.get('sidebar_collapsed') %}sidebar-collapsed{% endif %}" id="appWrapper">
-
-  <!-- Sidebar -->
-  <aside class="app-sidebar" id="appSidebar">
-    <div class="sidebar-header">
-      <div class="sidebar-brand">
-        <div class="brand-icon"><img src="{{ url_for('static', filename='image/Logo.png') }}" alt="PaPrep Logo"></div>
-        <span class="brand-name">PaPrep</span>
-      </div>
-      <button class="sidebar-close-btn d-lg-none" id="sidebarCloseBtn">
-        <i class="bi bi-x-lg"></i>
-      </button>
-    </div>
-
-    {% if children %}
-    <div class="child-switcher">
-      <label class="switcher-label"><i class="bi bi-person-fill"></i> Active Child</label>
-      <select class="form-select form-select-sm child-select" id="childSelect"
-              onchange="setActiveChild(this.value)">
-        {% for c in children %}
-        <option value="{{ c.id }}" {% if c.id == active_child_id %}selected{% endif %}>
-          {{ c.name }}
-        </option>
-        {% endfor %}
-      </select>
-    </div>
-    {% endif %}
-
-    <nav class="sidebar-nav">
-      <ul>
-        <li>
-          <a href="{{ url_for('main.dashboard') }}"
-             class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}">
-            <i class="bi bi-grid-1x2-fill nav-icon"></i>
-            <span>Dashboard</span>
-          </a>
-        </li>
-        <li>
-          <a href="{{ url_for('modules.list_modules') }}"
-             class="nav-link {% if 'modules.' in (request.endpoint or '') %}active{% endif %}">
-            <i class="bi bi-book-fill nav-icon"></i>
-            <span>Learning Modules</span>
-          </a>
-        </li>
-        <li>
-           <a href="{{ url_for('symptoms.fever_tracker') }}"
-             class="nav-link {% if request.endpoint in ('symptoms.fever_tracker', 'symptoms.cough_cold_tracker', 'symptoms.diarrhea_tracker') %}active{% endif %}">
-            <i class="bi bi-thermometer-half nav-icon"></i>
-            <span>Common Ailments Tracker</span>
-          </a>
-        </li>
-
-        <li>
-          <a href="{{ url_for('symptoms.health_checklist') }}"
-             class="nav-link {% if request.endpoint == 'symptoms.health_checklist' %}active{% endif %}">
-            <i class="bi bi-clipboard2-heart-fill nav-icon"></i>
-            <span>Health Checklist</span>
-          </a>
-        </li>
-        <li>
-          <a href="{{ url_for('clinics.clinic_locator') }}"
-             class="nav-link {% if 'clinics.' in (request.endpoint or '') %}active{% endif %}">
-            <i class="bi bi-hospital-fill nav-icon"></i>
-            <span>Find a Clinic</span>
-          </a>
-        </li>
-        {% if (current_user.role or '').lower() == 'parent' %}
-        <li>
-          <a href="{{ url_for('forum.forum_home') }}"
-             class="nav-link {% if 'forum.' in (request.endpoint or '') %}active{% endif %}">
-            <i class="bi bi-people-fill nav-icon"></i>
-            <span>Parent Community</span>
-          </a>
-        </li>
-        {% endif %}
-        <li class="nav-divider"></li>
-        <li>
-          <a href="{{ url_for('children.create_child') }}"
-             class="nav-link {% if request.endpoint == 'children.create_child' %}active{% endif %}">
-            <i class="bi bi-person-plus-fill nav-icon"></i>
-            <span>Add Child Profile</span>
-          </a>
-        </li>
-        <li>
-          <a href="{{ url_for('auth.logout') }}" class="nav-link nav-link-danger">
-            <i class="bi bi-box-arrow-right nav-icon"></i>
-            <span>Sign Out</span>
-          </a>
-        </li>
-      </ul>
-    </nav>
-
-    <div class="sidebar-footer">
-      {% if (current_user.role or '').lower() == 'parent' %}
-      <button type="button" class="sidebar-user" data-bs-toggle="modal" data-bs-target="#parentSettingsModal"
-              aria-label="Open account settings">
-      {% else %}
-      <div class="sidebar-user">
-      {% endif %}
-        <div class="user-avatar-sm">{{ current_user.first_name[0] }}{{ current_user.last_name[0] }}</div>
-        <div class="user-info">
-          <span class="user-name">{{ current_user.first_name }} {{ current_user.last_name }}</span>
-          <span class="user-role">Parent</span>
-        </div>
-      {% if (current_user.role or '').lower() == 'parent' %}
-      </button>
-      {% else %}
-      </div>
-      {% endif %}
-    </div>
-  </aside>
+<div class="app-wrapper" id="appWrapper">
 
   {% if (current_user.role or '').lower() == 'parent' %}
   <div class="modal fade" id="parentSettingsModal" tabindex="-1"
@@ -201,84 +91,149 @@
   </div>
   {% endif %}
 
-  <!-- Sidebar overlay (mobile) -->
-  <div class="sidebar-overlay" id="sidebarOverlay"></div>
-
   <!-- Main Content -->
   <div class="app-main">
-    <!-- Top bar -->
-    <header class="app-topbar">
-      <button class="topbar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
-        <i class="bi bi-list"></i>
+    <header class="app-topbar" id="appTopNavigation">
+      <a class="app-brand" href="{{ url_for('main.dashboard') }}" aria-label="PaPrep dashboard">
+        <img src="{{ url_for('static', filename='image/Logo.png') }}" alt="">
+        <span>PaPrep</span>
+      </a>
+      <h1 class="topbar-title">{% block page_title %}{% endblock %}</h1>
+      <button class="navbar-toggler app-nav-toggle" type="button" data-bs-toggle="collapse"
+              data-bs-target="#appPrimaryNavigation" aria-controls="appPrimaryNavigation"
+              aria-expanded="false" aria-label="Toggle main navigation">
+        <span class="navbar-toggler-icon"></span>
       </button>
-      <div class="topbar-title">{% block page_title %}{% endblock %}</div>
-      <div class="topbar-actions d-flex align-items-center gap-3">
-        <span class="topbar-greeting d-none d-sm-inline">Hi, {{ current_user.first_name }}!</span>
 
-        {% if children %}
-        <!-- Children Profiles Circular Icons Row -->
-        <div class="topbar-children-icons d-flex align-items-center gap-2" role="group" aria-label="Children profiles">
-          {% for child in children %}
-          {% set is_active = active_child and child.id == active_child.id %}
-          <button type="button"
-                  class="child-quickview-btn child-topbar-btn{% if is_active %} is-active{% endif %}"
-                  data-child-id="{{ child.id }}"
-                  data-child-name="{{ child.name }}"
-                  data-child-color="{{ child.profile_color }}"
-                  aria-expanded="false"
-                  aria-controls="childQuickViewPanel"
-                  title="{{ child.name }}{% if is_active %} (Active){% endif %}">
-            <span class="child-quickview-avatar"
-                  style="background-color: {{ child.profile_color }};"
-                  aria-hidden="true">{{ child.name[0].upper() }}</span>
-          </button>
-          {% endfor %}
-        </div>
-        {% endif %}
-
-        <!-- Notification Center Bell -->
-        <div class="dropdown notification-dropdown">
-          <button class="btn btn-light btn-sm rounded-circle position-relative p-2" type="button" data-bs-toggle="dropdown" aria-expanded="false" id="notifBellBtn" title="Notifications">
-            <i class="bi bi-bell-fill fs-6 text-secondary"></i>
-            {% if notifications_summary and notifications_summary.unread_count > 0 %}
-            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="notifBadge" style="font-size:0.65rem;">
-              {{ notifications_summary.unread_count }}
-            </span>
+      <div class="collapse navbar-collapse app-topnav-collapse" id="appPrimaryNavigation">
+        <nav class="app-primary-nav" aria-label="Main navigation">
+          <ul class="navbar-nav app-nav-links">
+            <li class="nav-item">
+              <a href="{{ url_for('main.dashboard') }}" class="nav-link app-nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}" {% if request.endpoint == 'main.dashboard' %}aria-current="page"{% endif %}>
+                <i class="bi bi-grid-1x2-fill" aria-hidden="true"></i><span>Dashboard</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="{{ url_for('modules.list_modules') }}" class="nav-link app-nav-link {% if 'modules.' in (request.endpoint or '') %}active{% endif %}" {% if 'modules.' in (request.endpoint or '') %}aria-current="page"{% endif %}>
+                <i class="bi bi-book-fill" aria-hidden="true"></i><span>Learning Modules</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="{{ url_for('symptoms.fever_tracker') }}" class="nav-link app-nav-link {% if request.endpoint in ('symptoms.fever_tracker', 'symptoms.cough_cold_tracker', 'symptoms.diarrhea_tracker') %}active{% endif %}" {% if request.endpoint in ('symptoms.fever_tracker', 'symptoms.cough_cold_tracker', 'symptoms.diarrhea_tracker') %}aria-current="page"{% endif %}>
+                <i class="bi bi-thermometer-half" aria-hidden="true"></i><span>Common Ailments Tracker</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="{{ url_for('symptoms.health_checklist') }}" class="nav-link app-nav-link {% if request.endpoint == 'symptoms.health_checklist' %}active{% endif %}" {% if request.endpoint == 'symptoms.health_checklist' %}aria-current="page"{% endif %}>
+                <i class="bi bi-clipboard2-heart-fill" aria-hidden="true"></i><span>Health Checklist</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="{{ url_for('clinics.clinic_locator') }}" class="nav-link app-nav-link {% if 'clinics.' in (request.endpoint or '') %}active{% endif %}" {% if 'clinics.' in (request.endpoint or '') %}aria-current="page"{% endif %}>
+                <i class="bi bi-hospital-fill" aria-hidden="true"></i><span>Find a Clinic</span>
+              </a>
+            </li>
+            {% if (current_user.role or '').lower() == 'parent' %}
+            <li class="nav-item">
+              <a href="{{ url_for('forum.forum_home') }}" class="nav-link app-nav-link {% if 'forum.' in (request.endpoint or '') %}active{% endif %}" {% if 'forum.' in (request.endpoint or '') %}aria-current="page"{% endif %}>
+                <i class="bi bi-people-fill" aria-hidden="true"></i><span>Parent Community</span>
+              </a>
+            </li>
             {% endif %}
-          </button>
-          <div class="dropdown-menu dropdown-menu-end shadow-lg p-0 border-0 overflow-hidden" style="width: 320px; max-height: 440px;">
-            <div class="dropdown-header bg-light d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
-              <span class="fw-bold text-dark"><i class="bi bi-bell me-1"></i> Notifications</span>
+            <li class="nav-item">
+              <a href="{{ url_for('children.create_child') }}" class="nav-link app-nav-link {% if request.endpoint == 'children.create_child' %}active{% endif %}" {% if request.endpoint == 'children.create_child' %}aria-current="page"{% endif %}>
+                <i class="bi bi-person-plus-fill" aria-hidden="true"></i><span>Add Child Profile</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="{{ url_for('auth.logout') }}" class="nav-link app-nav-link nav-link-danger">
+                <i class="bi bi-box-arrow-right" aria-hidden="true"></i><span>Sign Out</span>
+              </a>
+            </li>
+          </ul>
+        </nav>
+
+        <div class="topbar-actions">
+          {% if children %}
+          <div class="topbar-children-icons" role="group" aria-label="Children profiles">
+            {% for child in children %}
+            {% set is_active = active_child and child.id == active_child.id %}
+            <button type="button"
+                    class="child-quickview-btn child-topbar-btn{% if is_active %} is-active{% endif %}"
+                    data-child-id="{{ child.id }}"
+                    data-child-name="{{ child.name }}"
+                    data-child-color="{{ child.profile_color }}"
+                    aria-expanded="false"
+                    aria-controls="childQuickViewPanel"
+                    title="{{ child.name }}{% if is_active %} (Active){% endif %}">
+              <span class="child-quickview-avatar"
+                    style="background-color: {{ child.profile_color }};"
+                    aria-hidden="true">{{ child.name[0].upper() }}</span>
+            </button>
+            {% endfor %}
+          </div>
+          {% endif %}
+          <span class="topbar-greeting">Hi, {{ current_user.first_name }}!</span>
+
+          <div class="dropdown notification-dropdown">
+            <button class="btn btn-light position-relative p-2" type="button" data-bs-toggle="dropdown"
+                    aria-expanded="false" id="notifBellBtn" title="Notifications" aria-label="Notifications">
+              <i class="bi bi-bell-fill fs-6 text-secondary" aria-hidden="true"></i>
               {% if notifications_summary and notifications_summary.unread_count > 0 %}
-              <button class="btn btn-link btn-sm p-0 text-decoration-none small text-primary" onclick="markNotificationsRead(event)">Mark all read</button>
+              <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="notifBadge">
+                {{ notifications_summary.unread_count }}
+              </span>
               {% endif %}
-            </div>
-            <div class="notif-list-container" style="max-height: 360px; overflow-y: auto;">
-              {% if notifications_summary and notifications_summary.notifications %}
-                {% for n in notifications_summary.notifications %}
-                <a href="{{ n.link }}" onclick="markSingleNotifRead('{{ n.id }}')" class="dropdown-item px-3 py-2 text-wrap border-bottom {% if not n.is_read %}bg-light-subtle font-weight-bold{% endif %}" style="white-space: normal;">
-                  <div class="d-flex align-items-start gap-2">
-                    <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width:30px;height:30px;background:{{ n.color }}15;color:{{ n.color }};">
-                      <i class="{{ n.icon }} small"></i>
-                    </div>
-                    <div class="flex-grow-1">
-                      <div class="d-flex justify-content-between align-items-center">
-                        <strong class="small text-dark">{{ n.title }}</strong>
-                        <span class="text-muted" style="font-size:0.7rem;">{{ n.time }}</span>
+            </button>
+            <div class="dropdown-menu dropdown-menu-end shadow-lg p-0 border-0 overflow-hidden app-notification-menu">
+              <div class="dropdown-header bg-light d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+                <span class="fw-bold text-dark"><i class="bi bi-bell me-1"></i> Notifications</span>
+                {% if notifications_summary and notifications_summary.unread_count > 0 %}
+                <button class="btn btn-link p-0 text-decoration-none text-primary" onclick="markNotificationsRead(event)">Mark all read</button>
+                {% endif %}
+              </div>
+              <div class="notif-list-container">
+                {% if notifications_summary and notifications_summary.notifications %}
+                  {% for n in notifications_summary.notifications %}
+                  <a href="{{ n.link }}" onclick="markSingleNotifRead('{{ n.id }}')" class="dropdown-item px-3 py-2 text-wrap border-bottom {% if not n.is_read %}bg-light-subtle font-weight-bold{% endif %}" style="white-space: normal;">
+                    <div class="d-flex align-items-start gap-2">
+                      <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width:30px;height:30px;background:{{ n.color }}15;color:{{ n.color }};">
+                        <i class="{{ n.icon }}" aria-hidden="true"></i>
                       </div>
-                      <p class="mb-0 text-secondary" style="font-size:0.78rem; line-height:1.2;">{{ n.body }}</p>
+                      <div class="flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-center">
+                          <strong class="text-dark">{{ n.title }}</strong>
+                          <span class="text-muted">{{ n.time }}</span>
+                        </div>
+                        <p class="mb-0 text-secondary">{{ n.body }}</p>
+                      </div>
                     </div>
+                  </a>
+                  {% endfor %}
+                {% else %}
+                  <div class="p-3 text-center text-muted">
+                    <i class="bi bi-bell-slash d-block fs-4 text-muted mb-1"></i>
+                    No new notifications right now.
                   </div>
-                </a>
-                {% endfor %}
-              {% else %}
-                <div class="p-3 text-center text-muted small">
-                  <i class="bi bi-bell-slash d-block fs-4 text-muted mb-1"></i>
-                  No new notifications right now.
-                </div>
-              {% endif %}
+                {% endif %}
+              </div>
             </div>
           </div>
+
+          {% if (current_user.role or '').lower() == 'parent' %}
+          <button type="button" class="topnav-account btn btn-outline-secondary"
+                  data-bs-toggle="modal" data-bs-target="#parentSettingsModal"
+                  aria-label="Open account settings">
+          {% else %}
+          <div class="topnav-account">
+          {% endif %}
+            <span class="user-avatar-sm" aria-hidden="true">{{ current_user.first_name[0] }}{{ current_user.last_name[0] }}</span>
+            <span class="topnav-account-name">{{ current_user.first_name }}</span>
+          {% if (current_user.role or '').lower() == 'parent' %}
+          </button>
+          {% else %}
+          </div>
+          {% endif %}
         </div>
       </div>
     </header>
@@ -608,36 +563,9 @@
 <script src="{{ url_for('static', filename='js/chat.js') }}"></script>
 
 
-<!-- Sidebar toggle logic -->
+<!-- Child profile navigation -->
 <script>
 (function() {
-  const toggle = document.getElementById('sidebarToggle');
-  const closeBtn = document.getElementById('sidebarCloseBtn');
-  const overlay = document.getElementById('sidebarOverlay');
-  const wrapper = document.getElementById('appWrapper');
-
-  function openSidebar() {
-    if (wrapper) wrapper.classList.add('sidebar-open');
-  }
-  function closeSidebar() {
-    if (wrapper) wrapper.classList.remove('sidebar-open');
-  }
-
-  if (toggle) toggle.addEventListener('click', function() {
-    if (window.innerWidth > 1024) {
-      wrapper.classList.toggle('sidebar-collapsed');
-    } else {
-      openSidebar();
-    }
-  });
-  if (closeBtn) closeBtn.addEventListener('click', closeSidebar);
-  if (overlay) overlay.addEventListener('click', closeSidebar);
-  document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape' && wrapper && wrapper.classList.contains('sidebar-open')) {
-      closeSidebar();
-    }
-  });
-
   document.querySelectorAll('.child-topbar-btn').forEach(function(btn) {
     btn.addEventListener('click', function() {
       const isDashboard = window.location.pathname.includes('/dashboard');

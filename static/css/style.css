@@ -5,8 +5,8 @@
 
 /* ── CSS Variables ─────────────────────────────────────────── */
 :root {
-  --primary:        #4E97D9;
-  --primary-dark:   #2D7EC4;
+  --primary:        #1F5F99;
+  --primary-dark:   #174A78;
   --primary-light:  #EBF4FD;
   --secondary:      #5CAD5C;
   --secondary-light:#EAF5EA;
@@ -23,11 +23,11 @@
   --gray-100:       #F0F4F8;
   --gray-200:       #E2E8F0;
   --gray-300:       #CBD5E0;
-  --gray-500:       #718096;
+  --gray-500:       #4A5568;
   --gray-700:       #4A5568;
   --gray-900:       #161b27;
   --text:           #2D3748;
-  --text-muted:     #718096;
+  --text-muted:     #4A5568;
   --border:         #E2E8F0;
   --surface:        #FFFFFF;
   --sidebar-w:      260px;
@@ -3102,4 +3102,432 @@ img, iframe, video, canvas { max-width: 100%; }
 @keyframes voicePulse {
   0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
   100% { transform: scale(1.05); box-shadow: 0 0 10px rgba(239, 68, 68, 0.6); }
+}
+
+/* ── Responsive authenticated website shell ────────────────── */
+body {
+  font-size: 16px;
+}
+
+.app-wrapper {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.app-main {
+  width: 100%;
+  max-width: 100%;
+  margin-left: 0;
+  min-width: 0;
+}
+
+.app-topbar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "brand title toggle"
+    "navigation navigation navigation";
+  align-items: center;
+  gap: 10px 20px;
+  width: 100%;
+  height: auto;
+  min-height: 72px;
+  padding: 12px clamp(16px, 3vw, 36px);
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+}
+
+.app-brand {
+  grid-area: brand;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #1F5F99;
+  font-size: 1.1rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.app-brand:hover {
+  color: #174A78;
+}
+
+.app-brand img {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.topbar-title {
+  grid-area: title;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: #1F2937;
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-nav-toggle {
+  grid-area: toggle;
+  width: 44px;
+  height: 44px;
+  padding: 8px;
+  border-color: #64748B;
+  border-radius: 10px;
+}
+
+.app-nav-toggle:focus-visible,
+.app-nav-link:focus-visible,
+.topnav-account:focus-visible {
+  outline: 3px solid #1F5F99;
+  outline-offset: 2px;
+}
+
+.app-topnav-collapse {
+  grid-area: navigation;
+  width: 100%;
+  min-width: 0;
+  flex-basis: auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.app-primary-nav {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.app-nav-links {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.app-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 10px !important;
+  border-radius: 9px;
+  color: #263445 !important;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.app-nav-link:hover,
+.app-nav-link.active {
+  color: #174A78 !important;
+  background: #EBF4FD;
+}
+
+.app-nav-link.nav-link-danger {
+  color: #A12622 !important;
+}
+
+.app-nav-link.nav-link-danger:hover {
+  color: #7F1D1D !important;
+  background: #FDEDEC;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.topbar-greeting {
+  color: #4A5568;
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.topnav-account {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: #263445;
+  white-space: nowrap;
+}
+
+.topnav-account .user-avatar-sm {
+  width: 32px;
+  height: 32px;
+  font-size: 0.875rem;
+}
+
+.topnav-account-name {
+  font-weight: 700;
+}
+
+.app-notification-menu {
+  width: min(320px, calc(100vw - 24px));
+  max-height: 440px;
+}
+
+.app-notification-menu .notif-list-container {
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.app-notification-menu p {
+  line-height: 1.4;
+}
+
+.app-content {
+  min-width: 0;
+  font-size: 16px;
+  color: #1F2937;
+}
+
+.page-container {
+  width: 100%;
+  max-width: 1160px;
+  min-width: 0;
+  padding: 24px clamp(16px, 3vw, 32px) 40px;
+}
+
+.app-content .small,
+.app-content small,
+.app-content .text-muted,
+.app-content .text-secondary,
+.app-content .form-text,
+.app-content [style*="font-size"],
+.app-topbar .small,
+.app-topbar small,
+.app-topbar .text-muted,
+.app-topbar .text-secondary,
+.app-topbar [style*="font-size"] {
+  font-size: max(14px, 1em) !important;
+}
+
+.app-content .text-muted,
+.app-content .text-secondary,
+.app-topbar .text-muted,
+.app-topbar .text-secondary {
+  color: #4A5568 !important;
+}
+
+.app-content a:not(.btn):not(.text-danger),
+.app-topbar a:not(.btn) {
+  color: #1F5F99;
+}
+
+.app-content a:not(.btn):not(.text-danger):hover,
+.app-topbar a:not(.btn):hover {
+  color: #174A78;
+}
+
+.rec-safety-banner {
+  scroll-margin-top: 96px;
+}
+
+#trackerResult {
+  scroll-margin-top: 96px;
+}
+
+.dashboard-quick-actions {
+  padding: 20px;
+  border: 1px solid #D7E2ED;
+  border-radius: 16px;
+  background: #F8FAFC;
+}
+
+.dashboard-quick-actions h2 {
+  color: #1F2937;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.dashboard-action-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 104px;
+  height: 100%;
+  padding: 16px;
+  border: 1px solid #CBD5E0;
+  border-radius: 14px;
+  background: #FFFFFF;
+  color: #1F2937 !important;
+  box-shadow: 0 2px 8px rgba(31, 41, 55, 0.06);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.dashboard-action-card:hover,
+.dashboard-action-card:focus-visible {
+  border-color: #1F5F99;
+  box-shadow: 0 6px 16px rgba(31, 95, 153, 0.14);
+  color: #174A78 !important;
+  transform: translateY(-2px);
+}
+
+.dashboard-action-card:focus-visible {
+  outline: 3px solid #1F5F99;
+  outline-offset: 2px;
+}
+
+.dashboard-action-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #EBF4FD;
+  color: #1F5F99;
+  font-size: 1.4rem;
+}
+
+.dashboard-action-copy {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  gap: 3px;
+}
+
+.dashboard-action-copy strong {
+  color: #1F2937;
+  font-size: 1rem;
+}
+
+.dashboard-action-copy > span {
+  color: #4A5568;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.dashboard-action-arrow {
+  flex: 0 0 auto;
+  color: #1F5F99;
+}
+
+@media (min-width: 992px) {
+  .app-topnav-collapse.collapse:not(.show) {
+    display: flex !important;
+  }
+
+  .app-nav-toggle {
+    display: none;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .app-topnav-collapse.show {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding-top: 8px;
+  }
+
+  .app-primary-nav,
+  .app-nav-links {
+    width: 100%;
+  }
+
+  .app-nav-links {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .app-nav-link {
+    width: 100%;
+    white-space: normal;
+  }
+
+  .topbar-actions {
+    justify-content: flex-start;
+    width: 100%;
+    padding-top: 10px;
+    border-top: 1px solid #E2E8F0;
+  }
+}
+
+@media (max-width: 575px) {
+  .app-topbar {
+    gap: 8px 10px;
+    padding: 10px 12px;
+  }
+
+  .app-brand {
+    gap: 6px;
+    font-size: 1rem;
+  }
+
+  .app-brand img {
+    width: 34px;
+    height: 34px;
+  }
+
+  .topbar-title {
+    font-size: 1rem;
+    line-height: 1.15;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  .topbar-greeting {
+    display: none;
+  }
+
+  .dashboard-quick-actions {
+    padding: 16px;
+  }
+
+  .dashboard-action-card {
+    min-height: 88px;
+  }
+}
+
+@media (max-width: 420px) {
+  .page-container {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .topnav-account-name {
+    display: none;
+  }
+}
+
+.recommendations-badge-context,
+.rec-topic-pill,
+.rec-card-badge,
+.rec-card-meta,
+.rec-card-link,
+.rec-safety-banner-actions,
+.rec-condition-chip,
+.rec-condition-score,
+.rec-card-score,
+.rec-card-reason,
+.rec-disclaimer,
+.severity-badge,
+.badge[class*="severity-"] {
+  font-size: 14px !important;
+}
+
+.rec-card-title,
+.rec-card-desc,
+.rec-safety-banner-title,
+.disclaimer-text,
+.rec-actions li {
+  font-size: 16px !important;
 }

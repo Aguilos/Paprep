@@ -92,8 +92,49 @@
 
   {# ── Rest of dashboard content (hidden when quick-view is open) ── #}
   <div id="dashboardRestContent">
+    {% set safety_alert = rec_result.safety_alert if rec_result else None %}
+    <div class="rec-safety-banner dashboard-safety-banner mb-3" id="recSafetyBanner" role="alert" aria-live="assertive" tabindex="-1" {% if not safety_alert %}hidden{% endif %}>
+      <div class="rec-safety-banner-title">
+        <i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i>
+        <span id="recSafetyTitle">{{ safety_alert.title if safety_alert else '' }}</span>
+      </div>
+      <div id="recSafetySummary">{{ safety_alert.summary if safety_alert else '' }}</div>
+      <ul class="rec-safety-banner-actions" id="recSafetyActions">
+        {% if safety_alert %}{% for act in safety_alert.actions %}<li>{{ act }}</li>{% endfor %}{% endif %}
+      </ul>
+    </div>
 
-
+    <section class="dashboard-quick-actions mb-4" aria-labelledby="dashboardQuickActionsTitle">
+      <div class="dashboard-section-heading">
+        <div>
+          <h2 class="mb-1" id="dashboardQuickActionsTitle">What do you need today?</h2>
+          <p class="text-muted mb-0">Go directly to the most-used tools.</p>
+        </div>
+      </div>
+      <div class="row row-cols-1 row-cols-sm-3 g-3 mt-1">
+        <div class="col">
+          <a class="dashboard-action-card" href="{{ url_for('symptoms.fever_tracker') }}">
+            <span class="dashboard-action-icon"><i class="bi bi-clipboard2-pulse" aria-hidden="true"></i></span>
+            <span class="dashboard-action-copy"><strong>Check symptoms</strong><span>Get guidance for how your child feels.</span></span>
+            <i class="bi bi-arrow-up-right dashboard-action-arrow" aria-hidden="true"></i>
+          </a>
+        </div>
+        <div class="col">
+          <a class="dashboard-action-card" href="{{ url_for('modules.list_modules') }}">
+            <span class="dashboard-action-icon"><i class="bi bi-book-half" aria-hidden="true"></i></span>
+            <span class="dashboard-action-copy"><strong>Learn</strong><span>Browse practical childcare topics.</span></span>
+            <i class="bi bi-arrow-up-right dashboard-action-arrow" aria-hidden="true"></i>
+          </a>
+        </div>
+        <div class="col">
+          <a class="dashboard-action-card" href="{{ url_for('clinics.clinic_locator') }}">
+            <span class="dashboard-action-icon"><i class="bi bi-hospital" aria-hidden="true"></i></span>
+            <span class="dashboard-action-copy"><strong>Find clinic</strong><span>Locate a clinic and contact details.</span></span>
+            <i class="bi bi-arrow-up-right dashboard-action-arrow" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </section>
 
   <!-- ── Context-Aware Adaptive Recommendations & Live News ── -->
   <section class="dashboard-recommendations-section mb-4" id="recommendationsSection" aria-label="Personalized child care and parenting recommendations">
@@ -112,23 +153,6 @@
         </span>
         {% endif %}
       </div>
-    </div>
-
-    <!-- Fixed Emergency Safety Override Banner (always on top of scoring) -->
-    {% set safety_alert = rec_result.safety_alert if rec_result else None %}
-    <div class="rec-safety-banner" id="recSafetyBanner" {% if not safety_alert %}hidden{% endif %}>
-      <div class="rec-safety-banner-title">
-        <i class="bi bi-exclamation-octagon-fill"></i>
-        <span id="recSafetyTitle">{{ safety_alert.title if safety_alert else '' }}</span>
-      </div>
-      <div class="small" id="recSafetySummary">{{ safety_alert.summary if safety_alert else '' }}</div>
-      <ul class="rec-safety-banner-actions" id="recSafetyActions">
-        {% if safety_alert %}
-          {% for act in safety_alert.actions %}
-          <li>{{ act }}</li>
-          {% endfor %}
-        {% endif %}
-      </ul>
     </div>
 
     <!-- Scoring Methodology & Top Condition Matches -->

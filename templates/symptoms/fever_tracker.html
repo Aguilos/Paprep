@@ -154,7 +154,7 @@
   </section>
 
   {% if scored_recs.safety_alert %}
-  <div class="rec-safety-banner mb-4" role="alert" aria-live="assertive">
+  <div class="rec-safety-banner mb-4" id="trackerSafetyBanner" role="alert" aria-live="assertive" tabindex="-1">
     <div class="rec-safety-banner-title">
       <i class="bi bi-exclamation-octagon-fill"></i>
       <span>{{ scored_recs.safety_alert.title }}</span>
@@ -167,7 +167,7 @@
   {% endif %}
 
   {% if guidance %}
-  <section class="results-panel mb-4" id="trackerResult" aria-live="polite">
+  <section class="results-panel mb-4" id="trackerResult" aria-live="polite" tabindex="-1">
     <div class="d-flex align-items-center gap-2 mb-3">
       <h5 class="mb-0">{% if latest_common_log %}Guidance for this report{% else %}Guidance for recent tracker entries{% endif %}</h5>
       <span class="badge severity-{{ guidance.severity }} ms-auto">{{ guidance.severity|title }}</span>
@@ -270,4 +270,41 @@
     </div>
   </section>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const form = document.getElementById('commonAilmentForm');
+  const focusKey = 'paPrepShowTrackerResult';
+
+  if (form) {
+    form.addEventListener('submit', function() {
+      const hasSymptoms = form.querySelector('input[name="symptoms"]:checked');
+      if (form.checkValidity() && hasSymptoms) {
+        sessionStorage.setItem(focusKey, '1');
+      } else {
+        sessionStorage.removeItem(focusKey);
+      }
+    });
+  }
+
+  if (sessionStorage.getItem(focusKey) !== '1') return;
+  sessionStorage.removeItem(focusKey);
+
+  const target = document.getElementById('trackerSafetyBanner')
+    || document.getElementById('trackerResult');
+  if (!target) return;
+
+  window.addEventListener('pageshow', function() {
+    window.setTimeout(function() {
+      target.focus({ preventScroll: true });
+      const header = document.getElementById('appTopNavigation');
+      const headerOffset = (header ? header.getBoundingClientRect().height : 0) + 16;
+      const targetTop = target.getBoundingClientRect().top + window.scrollY - headerOffset;
+      window.scrollTo({ top: Math.max(0, targetTop), behavior: 'instant' });
+    }, 100);
+  }, { once: true });
+});
+</script>
 {% endblock %}
